@@ -1,5 +1,10 @@
 # PolyBrik
 
+> **Have a TrimUI Smart Pro S?** This fork adds support for it, with the newer Tracker CE 1.1.1 firmware (OXIDE and PHZ synths, plugin effects, File Manager).
+> **[Download PolyBrik11 for the Smart Pro S](https://github.com/vgajeski-718/polybrik-nextui/releases/tag/polybrik11-1.1.1)**. The install steps are on that page, and the code is on the [`tracker-ce-1.1`](https://github.com/vgajeski-718/polybrik-nextui/tree/tracker-ce-1.1) branch.
+>
+> This branch is the original [PolyBrik](https://github.com/boorch/polybrik-public) by boorch for the TrimUI Brick and Brick Pro, and the rest of this README describes that version.
+
 PolyBrik runs the Polyend Tracker firmware on the **TrimUI Brick** and **TrimUI Brick Pro** handhelds. It is a port of the open source [Polyend Tracker Community Edition](https://github.com/polyend/tracker-ce) (Tracker CE) firmware, built as the Tracker Mini variant, with the Polyend synth engines, stereo samples and the Tracker Mini audio engine.
 
 The firmware itself is unchanged in spirit: the pages, the pattern editor, the synths and the file formats are Polyend's. PolyBrik adds what a handheld without the Tracker's keyboard needs: a key map for the Brick's buttons, an on-screen action list for the eight screen keys the Mini has under its display, a legend strip that shows what every button does, and a display and audio layer for Linux.
