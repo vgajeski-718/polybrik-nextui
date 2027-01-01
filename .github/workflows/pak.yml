@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   pak:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - run: docker run --rm -v "$PWD":/src -w /src debian:bullseye sh platforms/sdl/t32/build-debian.sh
