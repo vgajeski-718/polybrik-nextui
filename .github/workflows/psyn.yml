@@ -14,7 +14,7 @@ jobs:
       - name: GNU Arm Embedded 10.3-2021.10 (what Tracker CE builds its plugins with)
         run: |
           curl -fsSL --retry 3 https://developer.arm.com/-/media/Files/downloads/gnu-rm/10.3-2021.10/gcc-arm-none-eabi-10.3-2021.10-x86_64-linux.tar.bz2 -o /tmp/agt.tar.bz2
-          sha256sum /tmp/agt.tar.bz2
+          echo "97dbb4f019ad1650b732faffcc881689cedc14e2b7ee863d390e0a41ef16c9a3  /tmp/agt.tar.bz2" | sha256sum -c -
           mkdir -p /tmp/agt && tar xjf /tmp/agt.tar.bz2 -C /tmp/agt --strip-components=1
           echo "/tmp/agt/bin" >> "$GITHUB_PATH"
       - run: sh platforms/sdl/t32/psyn-build.sh build-psyn/synths

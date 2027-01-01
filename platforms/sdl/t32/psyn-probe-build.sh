@@ -12,7 +12,7 @@ DEF="-DPRODUCT_TRACKER_PLUS -DPLATFORM_SDL -DNDEBUG"
 CXX="${P}g++ -std=gnu++20 -fno-exceptions -fno-rtti -include cstdint -include cassert -Wno-psabi $ARCH $OPT $DEF $INC"
 CC="${P}gcc -std=gnu11 $ARCH $OPT $DEF $INC"
 cd "$T"
-{ for f in $(find synth/source synth/config -name '*.cpp') util/3rdparty/fmt/format.cc "$ROOT/platforms/sdl/t32/psyn_probe.cpp"; do
+{ for f in $(find synth/source synth/config -name '*.cpp') util/source/AudioCS.cpp util/3rdparty/fmt/format.cc "$ROOT/platforms/sdl/t32/psyn_probe.cpp"; do
       echo "$CXX -c $f -o $OUT/$(echo "$f" | tr '/ ' '__').o"; done
   for f in $(find synth/source util/3rdparty/nanopb -name '*.c'); do echo "$CC -c $f -o $OUT/$(echo "$f" | tr '/' '_').o"; done
 } | xargs -P"$(nproc)" -I{} sh -c '{} || { echo "FAILED: {}" | tail -c 200; exit 255; }'
