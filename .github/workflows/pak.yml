@@ -2,6 +2,7 @@
 name: pak
 on:
   push:
+    branches-ignore: [tracker-ce-1.1]   # until the firmware itself is on 1.1
   workflow_dispatch:
 permissions:
   contents: read

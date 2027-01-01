@@ -1,0 +1,18 @@
+# Tracker CE 1.1 synth plugins: build them, then load and play every one as 32-bit ARM code.
+name: psyn
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  psyn:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-user-static gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib >/dev/null
+      - run: sh platforms/sdl/t32/psyn-build.sh build-psyn/synths
+      - run: docker run --rm -v "$PWD":/src -w /src debian:bullseye sh -c '. platforms/sdl/t32/debian-setup.sh && sh platforms/sdl/t32/psyn-probe-build.sh build-psyn/probe'
+      - run: qemu-arm-static -cpu max build-psyn/probe/psyn_probe build-psyn/synths ACD FAT VAP WTFM PERC DIRT PHZ CHIP OXIDE
