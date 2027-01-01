@@ -43,6 +43,10 @@ void onButtonPush(uint8_t n);
 void onButtonRelease(uint8_t n);
 void onButtonHold(uint8_t n);
 
+#ifdef POLYBRIK_T32
+extern "C" char __executable_start, etext;   // from the linker: where our code is, for the crash log
+#endif
+
 namespace
 {
 struct Options
@@ -192,7 +196,6 @@ void crashHandler(int sig, siginfo_t* si, void* ctx)
                      (unsigned long)m.arm_pc, (unsigned long)m.arm_lr, (unsigned long)m.arm_sp);
     if (write(2, buf, (size_t)n) < 0) {}
     // The call chain, near enough: words on the stack that could be return addresses into our code.
-    extern char __executable_start, etext;
     const uint32_t* stack = reinterpret_cast<const uint32_t*>(m.arm_sp & ~3ul);
     n = snprintf(buf, sizeof buf, "STACK");
     for (int i = 0, found = 0; i < 400 && found < 14 && (size_t)n < sizeof buf - 12; i++)
