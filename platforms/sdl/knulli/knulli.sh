@@ -27,7 +27,9 @@ log)
     tail -n 25 knulli-log.txt; echo; echo "Saved: $PWD/knulli-log.txt" ;;
 install)
     Z="$(ls -t PolyBrik11-knulli*.zip 2>/dev/null | head -n 1)"
-    [ -n "$Z" ] && unzip -q "$Z" -d "$T/u" && [ -f "$T/u/PolyBrik11.sh" ] && [ -f "$T/u/polybrik11/tracker-sdl" ] ||
+    [ -n "$Z" ] && unzip -q "$Z" -d "$T/u"
+    [ -f "$T/u/PolyBrik11-knulli.zip" ] && unzip -q "$T/u/PolyBrik11-knulli.zip" -d "$T/u"   # as GitHub Actions wraps it
+    [ -f "$T/u/PolyBrik11.sh" ] && [ -f "$T/u/polybrik11/tracker-sdl" ] ||
         { echo "No usable PolyBrik11-knulli zip in $PWD"; exit 1; }
     r 'ps | grep -q "[t]racker-sdl"' </dev/null && { echo "PolyBrik is running. Quit it first (hold Select + Start)."; exit 1; }
     echo "Copying $Z, this can take a minute..."
