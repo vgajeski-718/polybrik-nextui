@@ -208,6 +208,31 @@ void EveEmu::endBurst()
     execFifo();
 }
 
+std::string EveEmu::displayedText() const
+{
+    std::string out;
+    int cell = 0, last = -1, line = -1, format = 0;
+    auto glyph = [&](int x, int y, int c) {   // cell 32 and up: only fonts have that many
+        if (c < 32) return;
+        if (y != line || x < last || x > last + 24) {
+            if (!out.empty()) out += '\n';
+            line = y;
+        }
+        out += (char)c;
+        last = x;
+    };
+    for (size_t i = 0; i < displayed.size(); i++) {
+        const uint32_t w = displayed[i];
+        if ((w >> 30) == 1) glyph(sext(w >> 15, 15) >> format, sext(w, 15) >> format, cell);
+        else if ((w >> 30) == 2) glyph((w >> 21) & 511, (w >> 12) & 511, w & 127);
+        else if ((w >> 24) == 0) break;
+        else if ((w >> 24) == 6) cell = w & 127;
+        else if ((w >> 24) == 39) format = w & 7;
+        else if ((w >> 24) == PRIV_GRADIENT_OP) i += 4;
+    }
+    return out;
+}
+
 void EveEmu::swapList(uint32_t bytes)
 {
     displayed.resize(bytes / 4);

@@ -67,6 +67,7 @@ struct Options
     const char* device = nullptr;
     bool noLegend = false;
     const char* screenshotStrip = nullptr;
+    bool screenText = false; // with the screenshot: its text on stdout
 };
 
 void usage(const char* argv0)
@@ -75,7 +76,7 @@ void usage(const char* argv0)
             "usage: %s --sd DIR [--headless] [--fullscreen] [--scale N | --no-scale] [--quit-after MS] [--log FILE]\n"
             "          [--screenshot PATH] [--screenshot-at MS] [--dump-dl] [--keys SPEC]\n"
             "          [--audio-file PATH | --no-audio] [--device brick|brickpro|smartpros] [--no-legend]\n"
-            "          [--screenshot-strip PATH] [--no-window] [--from-ready] [--sim-clock]\n          [--generic-r4]\n",
+            "          [--screenshot-strip PATH] [--no-window] [--from-ready] [--sim-clock]\n          [--generic-r4] [--screen-text]\n",
             argv0);
     exit(2);
 }
@@ -142,6 +143,8 @@ Options parseArgs(int argc, char** argv)
             o.noAudio = true;
         else if (!strcmp(argv[i], "--device") && hasValue)
             o.device = argv[++i];
+        else if (!strcmp(argv[i], "--screen-text"))
+            o.screenText = true;
         else if (!strcmp(argv[i], "--no-legend"))
             o.noLegend = true;
         else if (!strcmp(argv[i], "--screenshot-strip") && hasValue)
@@ -378,6 +381,7 @@ int main(int argc, char** argv)
         if (shot)
         {
             screenshot(opt, canvas, elapsed);
+            if (opt.screenText) printf("%s\n", eve.displayedText().c_str());
             if (opt.screenshotStrip)
                 fprintf(stderr, "strip screenshot %s: %s\n", opt.screenshotStrip,
                         savePng(legend.canvas(), opt.screenshotStrip) ? "ok" : "FAILED");

@@ -56,6 +56,8 @@ public:
     uint64_t lastSwapSim() const { return lastSwapSimUs; }
     // --dump-dl: each executed coprocessor command, and the displayed list length at CMD_SWAP.
     void setDumpStream(FILE* f) { dump = f; }
+    // --screen-text: the glyphs of the displayed list, one line per run of text, in drawing order.
+    std::string displayedText() const;
     const BitmapDesc& bitmapHandle(int h) const { return handles[h & 31]; }
     const FontDesc& font(int h) const { return fonts[h & 31]; }
 
