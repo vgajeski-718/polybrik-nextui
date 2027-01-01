@@ -2,6 +2,10 @@
 # Runs a staged 32-bit pak under qemu-arm, headless on the simulated clock, through its main pages and a synth.
 #   platforms/sdl/t32/smoke.sh PAK_DIR SCREENSHOT_DIR
 set -u
+SYM="${SYM:-$(dirname "$1")/../tracker-sdl}"   # the unstripped binary, to name the functions of a crash
+where() {
+    grep -o 'FATAL.*' /tmp/out.txt | sed 's/.* pc \([0-9a-f]*\) lr \([0-9a-f]*\) .*/0x\1 0x\2/' | xargs -r llvm-symbolizer --obj="$SYM" || true
+}
 P=$1; OUT=$2; mkdir -p "$OUT"; fails=0
 file "$P/tracker-sdl"; md5sum "$P/tracker-sdl"
 run() {   # name, keys, screenshot at ms
@@ -9,7 +13,7 @@ run() {   # name, keys, screenshot at ms
     timeout 900 qemu-arm-static -cpu max "$P/tracker-sdl" --sd /tmp/sd --device smartpros --no-audio --no-window --sim-clock --from-ready \
         --keys "$2" --screenshot "$OUT/$1.png" --screenshot-at "$3" --quit-after $(($3 + 200)) >/tmp/out.txt 2>&1
     rc=$?
-    if [ $rc = 0 ] && grep -q ': ok$' /tmp/out.txt; then echo "ok   $1"; else echo "FAIL $1 (exit $rc)"; tail -n 8 /tmp/out.txt; fails=$((fails + 1)); fi
+    if [ $rc = 0 ] && grep -q ': ok$' /tmp/out.txt; then echo "ok   $1"; else echo "FAIL $1 (exit $rc)"; tail -n 8 /tmp/out.txt; where; fails=$((fails + 1)); fi
 }
 M="500:pad.select:1800"; R=pad.dpad_right; D=pad.dpad_down
 run pattern 200:right 1000

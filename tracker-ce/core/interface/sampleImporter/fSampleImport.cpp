@@ -134,13 +134,14 @@ static void functSelectPreviewVolume(uint8_t state);
 
 // blockAllInputs also blocks the power button: inputs are blocked while the file manager works or a popup is up
 static bool sdlReady() { return !SI->ip->isPowerButtonBlocked(); }
-static bool sdlFolderSelected() { return SI->explorerNames != nullptr && *SI->explorerNames[SI->selectedFile] == '/'; }
+// explorerNames points into scratch memory before the list is read: only isFolderRow/isFileRow check the row
+static bool sdlFolderSelected() { return SI->isFolderRow(SI->selectedFile); }
 static bool sdlAddEnabled() // as showAddOrEnter: Enter on a folder is grey outside the file list
 {
     return sdlReady() && SI->explorerNames != nullptr && SI->selectedPlace < 2 &&
            (!sdlFolderSelected() || SI->selectedPlace == 0);
 }
-static bool sdlAddNextEnabled() { return sdlReady() && SI->explorerNames != nullptr && !sdlFolderSelected(); }
+static bool sdlAddNextEnabled() { return sdlReady() && SI->isFileRow(SI->selectedFile); }
 static bool sdlRenameEnabled() // as renameColorControl
 {
     return sdlReady() && SI->selectedPlace == 1 && mtProject.instrument[SI->selectedSlot].isActive == 1;
@@ -165,7 +166,7 @@ static bool sdlPreviewEnabled() // as playFromPads picks the source
     if (sdlPreviewPlaying()) return true;
     if (!sdlReady()) return false;
     uint8_t place = SI->selectedPlace == 2 ? SI->selectedPlaceBeforePreviewVolume : SI->selectedPlace;
-    if (place == 0) return SI->explorerNames != nullptr && !sdlFolderSelected();
+    if (place == 0) return SI->isFileRow(SI->selectedFile);
     return place == 1 && mtProject.instrument[SI->selectedSlot].isActive == 1;
 }
 static void sdlPreviewToggle()
@@ -208,7 +209,7 @@ static const SdlActionEntry kSampleLoaderEntries[] = {
 // Add with Shift held (BrowseOrAdd): an open list keeps Shift to itself
 static bool sdlAddToEmptyEnabled()
 {
-    return sdlReady() && SI->explorerNames != nullptr && SI->selectedPlace == 0 && !sdlFolderSelected() &&
+    return sdlReady() && SI->selectedPlace == 0 && SI->isFileRow(SI->selectedFile) &&
            SI->selectionLength[listFiles] == 0;
 }
 static void sdlAddToEmpty()
