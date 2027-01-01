@@ -1,6 +1,6 @@
 # PolyBrik
 
-PolyBrik runs the Polyend Tracker firmware on the **TrimUI Brick** and **TrimUI Brick Pro** handhelds. It is a port of the open source [Polyend Tracker Community Edition](https://github.com/polyend/tracker-ce) (Tracker CE) firmware, built as the Tracker Mini variant, with the Polyend synth engines, stereo samples and the Tracker Mini audio engine.
+PolyBrik runs the Polyend Tracker firmware on the **TrimUI Brick** and **TrimUI Brick Pro** handhelds. It is a port of the open source [Polyend Tracker Community Edition](https://github.com/polyend/tracker-ce) (Tracker CE) firmware, version 1.1.1, built as the Tracker Mini variant, with the Polyend synth engines, stereo samples and the Tracker Mini audio engine.
 
 The firmware itself is unchanged in spirit: the pages, the pattern editor, the synths and the file formats are Polyend's. PolyBrik adds what a handheld without the Tracker's keyboard needs: a key map for the Brick's buttons, an on-screen action list for the eight screen keys the Mini has under its display, a legend strip that shows what every button does, and a display and audio layer for Linux.
 
@@ -23,7 +23,7 @@ PolyBrik is a community project. It is **not affiliated with, endorsed by or sup
 
 - Tested on the **TrimUI Brick Pro** running **NextUI**. The plain TrimUI Brick has not been tested on hardware yet; the key map supports it.
 - Built as a 32-bit (armhf) static binary with the Tracker Mini firmware flags, so projects, instruments and synth patches use the Tracker Mini formats.
-- Supported: every firmware page, the synth engines the Tracker Mini firmware offers (ACD, FAT, VAP, WTFM, PERC, DIRT and the open source CHIP), stereo samples, sample import, sample editing and the sample editor effects, export and render, projects and patches on the SD card.
+- Supported: every firmware page, the synth plugins (ACD, FAT, VAP, WTFM, PERC, DIRT, PHZ and the open source CHIP and OXIDE), the `.ptfx` effect plugins, the File Manager, stereo samples, sample import, sample editing and the sample editor effects, export and render, projects and patches on the SD card.
 - Not supported: MIDI (USB and DIN), USB audio and USB storage, and audio input (the sample recorder records silence). See [Known limitations](#known-limitations).
 
 ## Credits and upstream
@@ -43,9 +43,10 @@ PolyBrik combines code and content under several licenses. In short: **PolyBrik 
 |---|---|---|
 | Tracker CE firmware (`tracker-ce/`) | Polyend Tracker Community Edition License: MIT, with a Wholesale Commercial Clone Restriction (`tracker-ce/LICENSE`) | You may use, copy and modify it. You may not sell the Tracker application or a port of it as a whole, sell firmware builds, or use Polyend's trademarks in a commercial product. Making and selling **music** with it is expressly allowed. |
 | PolyBrik platform code (`platforms/sdl/`) | Same license as Tracker CE (`tracker-ce/LICENSE`) | As above. |
-| Polyend synth and DSP libraries (`tracker-ce/synth/lib/libPolySynth.a`, `libPolyDSP.a`) | Polyend Precompiled Synthesizer & DSP Library License (`tracker-ce/synth/lib/LICENSE-PROPRIETARY.txt`) | Free to use and redistribute unmodified in free, non-commercial projects. No fee may be charged for builds that contain them. They may not be decompiled. |
+| Polyend synth plugins (`tracker-ce/synth/prebuilt/*.psyn`) | Polyend proprietary license (`tracker-ce/synth/prebuilt/LICENSE-PROPRIETARY.txt`) | Free to use and redistribute unmodified in free, non-commercial projects. No fee may be charged for builds that contain them. They may not be decompiled. |
+| OXIDE and CHIP synths, sample editor effects | Same license as Tracker CE | As the firmware. |
 | PolyBrik Factory samples (`Samples/PolyBrik Factory`) | PolyBrik Factory Samples License (`Samples/PolyBrik Factory/LICENSE.txt`) | Use them in your music, commercial or not, with no credit required. Share the pack for free, unchanged. Do not sell or repackage the samples. |
-| OpenTracker preset pack (`Patches/<ENGINE>/OT ...`) | Apache License 2.0 (`Patches/OpenTracker-LICENSE.txt`) | Free to use, change and share, commercially too, keeping the license and the credit. |
+| OpenTracker preset pack (`System/Synths/Patches/<ENGINE>/OT ...`) | Apache License 2.0 (`System/Synths/Patches/OpenTracker-LICENSE.txt`) | Free to use, change and share, commercially too, keeping the license and the credit. |
 | Third-party components in the firmware | Their own licenses, listed in `tracker-ce/NOTICE.md` | |
 | SDL 2.30.8 (statically linked) | zlib license (`licenses/SDL2-zlib.txt`) | |
 | alsa-lib 1.1.9 (statically linked) | GNU LGPL 2.1 (`licenses/LGPL-2.1.txt`) | See the note below. |

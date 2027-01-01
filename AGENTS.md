@@ -18,7 +18,7 @@ Read this before changing code, whether you are a person or a coding agent. Each
 
 ## Licenses (read `README.md`, section Licenses)
 
-- `tracker-ce/synth/lib/libPolySynth.a` and `libPolyDSP.a` are proprietary. Never modify, disassemble or inspect their contents. Symbol tables (`nm`, `readelf -A`, `ar t`) are fine. Builds that contain them must stay free.
+- The synth plugins in `tracker-ce/synth/prebuilt/*.psyn` are proprietary. Never modify, disassemble or inspect their contents; loading and running them is fine. Builds that contain them must stay free. OXIDE and CHIP are open source (`synth-plugin-sdk/`).
 - The Tracker CE license forbids selling the application or a port of it. Keep forks free.
 - The 32-bit binary links alsa-lib and glibc statically (LGPL 2.1): keep the full source and build scripts public.
 
@@ -27,7 +27,9 @@ Read this before changing code, whether you are a person or a coding agent. Each
 - **macOS host build:** Apple clang rejects the firmware (`case SR->GAIN_COL:`). Use Homebrew GCC:
   `cmake -S platforms/sdl -B build-host -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=gcc-16 -DCMAKE_CXX_COMPILER=g++-16 && cmake --build build-host -j`
   The linker is Apple ld64, so GNU ld flags need ld64 equivalents (the CMake file has both).
-- **32-bit app (the release):** static armhf binary with the Tracker Mini flags (`-DTRACKER_MINI -DPLATFORM_IMX -DFEATURE_SYNTH -DPLATFORM_SDL`, gnu++2a). Toolchain: GCC 10 with a static glibc 2.28 whose minimum kernel is at or below the Brick's Linux 4.9.191 (a glibc configured for a newer kernel, such as the Homebrew crosstool sysroot's 5.10, will not start there; see the comment in `cmake/t32-armhf.cmake`). Every translation unit uses `-fshort-enums` to match the archives; SDL's enum-size assert is skipped with `DOXYGEN_SHOULD_IGNORE_THIS`. `platforms/sdl/t32/deps.sh` builds static SDL 2.30.8 and alsa-lib 1.1.9; `platforms/sdl/cmake/t32-armhf.cmake` is the toolchain file. The toolchain itself is rebuilt from `platforms/sdl/t32/toolchain/` (crosstool-NG config, two macOS host patches, step-by-step notes).
+- **32-bit app (the release):** static armhf binary with the Tracker Mini flags (`-DTRACKER_MINI -DPLATFORM_IMX -DFEATURE_SYNTH -DPLATFORM_SDL`, gnu++2a). Toolchain: GCC 10 with a static glibc 2.28 whose minimum kernel is at or below the Brick's Linux 4.9.191 (a glibc configured for a newer kernel, such as the Homebrew crosstool sysroot's 5.10, will not start there; see the comment in `cmake/t32-armhf.cmake`). The synth library is built from source with the flags of `synth/makefile` (PRODUCT TrackerPlus); every translation unit uses `-fshort-enums` and `_FILE_OFFSET_BITS=64`; SDL's enum-size assert is skipped with `DOXYGEN_SHOULD_IGNORE_THIS`. `platforms/sdl/t32/deps.sh` builds static SDL 2.30.8 and alsa-lib 1.1.9; `platforms/sdl/cmake/t32-armhf.cmake` is the toolchain file. The toolchain itself is rebuilt from `platforms/sdl/t32/toolchain/` (crosstool-NG config, two macOS host patches, step-by-step notes).
+- **Plugins:** `platforms/sdl/t32/plugins-build.sh` collects the synths (`.psyn`) and builds the sample editor effects (`.ptfx`) with GNU Arm Embedded 10.3-2021.10. `deploy-t32.sh` puts them in the pak.
+- **Without a toolchain:** push the branch. `.github/workflows/pak.yml` builds the pak in a Debian 11 container, plays every synth patch and runs `platforms/sdl/t32/smoke.sh` under QEMU. The smoke test reads the screens as text (`--screen-text`), so look at its log before the screenshots.
 - **Do not change** `AUDIO_BLOCK_SAMPLES` (128). The audio lock is a recursive mutex. `isCoProEmpty()` is paced per frame, not constant.
 
 ## Display
@@ -66,7 +68,7 @@ Read this before changing code, whether you are a person or a coding agent. Each
 ## Factory content (`platforms/sdl/pak/content/`)
 
 - It travels inside the pak; `launch.sh` applies it once per content version (`content.version`, a hash of names and bytes, stamped as `.factory-content` in the SD folder).
-- Folders under `content/Samples/` are app-owned and replaced whole on a new version. Everything else (patches, license files) is copied only where missing, because users save their own patches into the same folders.
+- Folders under `content/Samples/` are app-owned and replaced whole on a new version. Synth and effect plugins, `System/Text` and `System/*.txt` are replaced file by file. Everything else (patches, license files) is copied only where missing, because users save their own patches into the same folders.
 
 ## Known traps
 

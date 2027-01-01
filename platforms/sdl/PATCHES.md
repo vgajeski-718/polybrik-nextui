@@ -1,6 +1,6 @@
 # Edits to core/ for the SDL port
 
-One entry per edited `core/` file or group of files, under the port's own patch numbers. The firmware is vendored from polyend/tracker-ce at commit `7fd6c2c`. Hunk positions, where listed, come from `git diff -U0` against the upstream file.
+One entry per edited `core/` file or group of files, under the port's own patch numbers. The firmware is Tracker CE 1.1.1 (polyend/tracker-ce tag `v1.1.1`), merged three-way with the edits made on commit `7fd6c2c`. Patch 46 onwards were written for 1.1; the patches marked below as gone ended with the code they changed. Hunk positions, where listed, come from `git diff -U0` against the upstream file.
 
 Most edits are guarded with `PLATFORM_SDL`. A few are unguarded because the new code is correct on every target (noted as "none" in the Guard line).
 
@@ -332,3 +332,29 @@ No `core/` file was edited for these. Both are handled in `platforms/sdl/CMakeLi
 
 - `invertValForList` is false on SDL, as on the Tracker+ (upstream: true on TRACKER_MINI). Every list the firmware edits with a value (play mode, filter type, synth model, saturation, recorder source and monitor, effect choice, file lists, step popups and the rest of the 28 read sites) now moves down on +1 and up on -1, for the page's value keys, the R4 list nudges and the jog wheel alike. Before, +1 moved up a list, so +1 on the first item did nothing.
 - Guard: `|| defined(PLATFORM_SDL)` on the existing `#ifndef TRACKER_MINI`.
+
+## Move to Tracker CE 1.1.1
+
+- Gone, because 1.1 replaced the code they edited: patch 30's RAM_G control snapshots in `display.cpp` and `img.cpp` (display lists are composed in memory now), patches 31 and 43 in `fImageViewer.cpp` (the info viewer replaced it), the credits part of patch 42, and the synth patch browser list of patch 34 (the global file browser replaced it and uses the screen-key mode).
+- `displayStructs.h`: `controlsCount` is 80 under SDL (the action list needs 8 more than upstream's count).
+
+## core/libs/FT812/DisplayList.cpp (patch 46)
+- `gradient()` emits a private display list word (`46 << 24`, then the four arguments) under `PLATFORM_SDL`; `EveEmu::rasterise` draws it. Upstream composes it from a bitmap in the chip's memory.
+
+## core/libs/NewDisplay/textBox.cpp (patch 47, crash fix)
+- `update()` treats a null text as empty. The Config page shows a text box before it has a text; address 0 is readable on the hardware and not on Linux.
+
+## core/effector/ptfx_loader.cpp (patch 48, replaces patches 10 and 40 on 32-bit ARM)
+- `.ptfx` sample editor plugins are Cortex-M4 Thumb-2 code, which a 32-bit ARM process runs unchanged. On `__arm__` the code buffer is an executable mapping instead of `externalRamScratchBuff`, and plugins load. Other hosts still report "cannot load".
+
+## synth/source/synths/PsynLoader.cpp (patch 49)
+- The arena that `.psyn` synth plugins are loaded into is an executable mapping under `PLATFORM_SDL`, and the cache flush is the compiler's builtin. The plugins themselves are not changed.
+
+## synth/source/patch/PatchImpl_perf.cpp (patch 50, crash fix)
+- `getParamFinalValue()` returns "no value" for a parameter that does not exist yet. MIDI Out asks for its CC numbers while its first metadata is built, before the values are allocated; that reads address 4, which the hardware allows.
+
+## Action lists for 1.1 (patch 51, behaviour)
+- `fProjEdit.cpp`: File Manager. `fIinstrEdit.cpp`: Save .pti. `SynthEditor.cpp`: the Model entry reads the page's own list of installed plugins. `SynthPatchEditor.cpp`: Randomize, Load WAV.
+- `fSampleImport.cpp`: memory mode (RAM, Auto, Stream), Add to empty slot, Import as stream. Entries check rows with `isFolderRow()`/`isFileRow()`: in 1.1 `explorerNames` points into scratch memory before the list is read.
+- `fSampleEdit.cpp`: Load WAV and Export WAV on page 2; a plugin effect's text and file parameters are actions; a last page with Load, Save and Reset for its presets; a list for the text keyboard.
+- The File Manager, the global file browser and the info viewer have no list: R4 is the screen-key mode there.
