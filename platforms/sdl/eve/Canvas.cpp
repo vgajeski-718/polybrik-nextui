@@ -173,14 +173,29 @@ static inline void bitmapRun(uint32_t* dst, const uint8_t* row, int sx0, int n, 
     }
 }
 
+// Texels in one row of the bitmap's memory (BITMAP_LAYOUT). BITMAP_SIZE, the box drawn on screen, can be wider:
+// the firmware widens it to rotate text, and the chip leaves the part outside the layout transparent (BORDER).
+static int layoutWidth(const BitmapDesc& bm)
+{
+    switch (bm.format) {
+        case BM_L1: return bm.stride * 8;
+        case BM_L2: return bm.stride * 4;
+        case BM_L4: return bm.stride * 2;
+        case BM_RGB565: return bm.stride / 2;
+        default: return bm.stride;   // one byte per texel
+    }
+}
+
 void Canvas::bitmap(const BitmapDesc& bm, const uint8_t* mem, int x, int y, const Transform& t, const Paint& p)
 {
+    const int texels = layoutWidth(bm);
     int bx0 = x, by0 = y, bx1 = x + bm.width, by1 = y + bm.height;
     if (!clipBox(p.clip, bx0, by0, bx1, by1)) return;
     const int f[4] = { blendFactor(p.srcF, p.a), blendFactor(p.dstF, p.a), blendFactor(p.srcF, 0), blendFactor(p.dstF, 0) };
     const bool identity = t.a == 256 && t.b == 0 && t.c == 0 && t.d == 0 && t.e == 256 && t.f == 0;
     if (identity) {
-        // floor((256 * (n + 0.5)) / 256) == n: texel (px - x, py - y), always inside the bitmap after clipBox.
+        bx1 = std::min(bx1, x + texels);
+        // floor((256 * (n + 0.5)) / 256) == n: texel (px - x, py - y), always inside the bitmap after the clipping above.
         for (int py = by0; py < by1; py++) {
             const uint8_t* row = mem + (size_t)(py - y) * bm.stride;
             uint32_t* dst = &buf[(size_t)py * W + bx0];
@@ -202,7 +217,7 @@ void Canvas::bitmap(const BitmapDesc& bm, const uint8_t* mem, int x, int y, cons
             float dx = px - x + 0.5f, dy = py - y + 0.5f;
             int sx = (int)std::floor((t.a * dx + t.b * dy + t.c) / 256.f);
             int sy = (int)std::floor((t.d * dx + t.e * dy + t.f) / 256.f);
-            if (sx < 0 || sy < 0 || sx >= bm.width || sy >= bm.height) continue;   // BORDER wrap
+            if (sx < 0 || sy < 0 || sx >= texels || sy >= bm.height) continue;   // BORDER wrap
             uint32_t rgb = p.rgb;
             int lum = 255;
             if (!bitmapTexel(bm.format, mem + (size_t)sy * bm.stride, sx, rgb, lum)) continue;

@@ -141,6 +141,16 @@ int main()
     c.bitmap(l4d, l4, 0, 0, ident, paint(0xFFFFFF, 128));
     assert(px(c, 0, 0) == 0xFF555555u);
 
+    // A drawn size wider than the layout (the firmware does this to rotate text): nothing from the next row, upright or turned
+    const BitmapDesc wide = {0, BM_L4, 2, 8, 2, 0, 0, 0};
+    c.clear(0x123456);
+    c.bitmap(wide, l4, 0, 0, ident, paint(0xFFFFFF, 255, BF_SRC_ALPHA, BF_ZERO));
+    assert(px(c, 3, 0) == 0xFFCCCCCCu && px(c, 4, 0) == 0xFF123456u && px(c, 7, 0) == 0xFF123456u && px(c, 4, 1) == 0xFF123456u);
+    c.clear(0x123456);
+    c.bitmap(BitmapDesc{0, BM_L4, 2, 8, 8, 0, 0, 0}, (const uint8_t[16]){0xA5, 0x3C}, 0, 0, Transform{0, 256, 0, 256, 0, 0},
+             paint(0xFFFFFF, 255, BF_SRC_ALPHA, BF_ZERO));   // transposed: row 0 runs down column 0
+    assert(px(c, 0, 0) == 0xFFAAAAAAu && px(c, 0, 3) == 0xFFCCCCCCu && px(c, 0, 4) == 0xFF123456u);
+
     // bitmap RGB565 little-endian: F800 -> FF0000, 1234 -> r=2 g=17 b=20 -> 10 45 A5
     const uint8_t rgb565[] = {0x00, 0xF8, 0x34, 0x12};
     const BitmapDesc d565 = {0, BM_RGB565, 4, 2, 1, 0, 0, 0};
