@@ -46,6 +46,7 @@ class SdlInput
     // Physical index map for the pad: "brick" (default), "brickpro" or "smartpros". False and no change
     // when the name is unknown.
     bool setDevice(const char* name);
+    void setLogRaw(bool on) { logRaw = on; }   // --log-input: every raw joystick event to stderr
     // One physical pad input (InputMap::kBrickBindings ids) went down or up. Repeats of
     // the current state are ignored. Every input latches its Mini key at press time and
     // releases that same key; f1 (L4) is the mod key and selects the mod column while held.
@@ -110,6 +111,7 @@ class SdlInput
     void (*potCb)(uint8_t, int16_t) = nullptr;
     int wheelX = 0, wheelY = 0;      // last right stick axes
     int wheelStep = -1;              // detent of the last angle, -1 inside kWheelRadius
+    bool logRaw = false;
     std::vector<ScriptEvent> script;
     size_t scriptNext = 0;
     bool scriptStarted = false;

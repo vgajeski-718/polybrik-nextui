@@ -36,3 +36,8 @@ jobs:
         with:
           name: PolyBrik11-pak
           path: PolyBrik11.pak.tar
+      - run: sh platforms/sdl/knulli/package.sh build-t32app/pak/$PAK_NAME.pak PolyBrik11-knulli.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PolyBrik11-knulli
+          path: PolyBrik11-knulli.zip

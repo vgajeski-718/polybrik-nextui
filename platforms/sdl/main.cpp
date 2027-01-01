@@ -10,6 +10,7 @@
 #include "io/IAudioOut.h"
 #include "io/Legend.h"
 #include "io/PageId.h"
+#include "io/PipeAudioOut.h"
 #include "core/sdlActionList.h"
 #include "SimClock.h"
 #include "io/Png.h"
@@ -68,6 +69,9 @@ struct Options
     const char* keys = nullptr;
     const char* audioFile = nullptr;
     bool noAudio = false;
+    const char* audioCmd = nullptr;   // player command fed raw PCM on its standard input (PipeAudioOut)
+    int audioPipeFrames = PipeAudioOut::kDefaultPipeFrames;
+    bool logInput = false;            // print every raw joystick event
     const char* device = nullptr;
     bool noLegend = false;
     const char* screenshotStrip = nullptr;
@@ -79,7 +83,7 @@ void usage(const char* argv0)
     fprintf(stderr,
             "usage: %s --sd DIR [--headless] [--fullscreen] [--scale N | --no-scale] [--quit-after MS] [--log FILE]\n"
             "          [--screenshot PATH] [--screenshot-at MS] [--dump-dl] [--keys SPEC]\n"
-            "          [--audio-file PATH | --no-audio] [--device brick|brickpro|smartpros] [--no-legend]\n"
+            "          [--audio-file PATH | --audio-cmd CMD [--audio-pipe-frames N] | --no-audio] [--log-input]\n          [--device brick|brickpro|smartpros] [--no-legend]\n"
             "          [--screenshot-strip PATH] [--no-window] [--from-ready] [--sim-clock]\n          [--generic-r4] [--screen-text]\n",
             argv0);
     exit(2);
@@ -145,6 +149,12 @@ Options parseArgs(int argc, char** argv)
             o.audioFile = argv[++i];
         else if (!strcmp(argv[i], "--no-audio"))
             o.noAudio = true;
+        else if (!strcmp(argv[i], "--audio-cmd") && hasValue)
+            o.audioCmd = argv[++i];
+        else if (!strcmp(argv[i], "--audio-pipe-frames") && hasValue)
+            o.audioPipeFrames = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--log-input"))
+            o.logInput = true;
         else if (!strcmp(argv[i], "--device") && hasValue)
             o.device = argv[++i];
         else if (!strcmp(argv[i], "--screen-text"))
@@ -156,7 +166,8 @@ Options parseArgs(int argc, char** argv)
         else
             usage(argv[0]);
     }
-    if (!o.sd || (o.audioFile && o.noAudio))
+    if (!o.sd || (o.audioFile != nullptr) + (o.audioCmd != nullptr) + o.noAudio > 1 ||
+        o.audioPipeFrames < 2 * AudioHost::kBlockFrames || o.audioPipeFrames > 16384)
         usage(argv[0]);
     return o;
 }
@@ -237,7 +248,7 @@ int main(int argc, char** argv)
     if (!opt.headless && !opt.noWindow)
         sdlFlags |= SDL_INIT_VIDEO;
 #endif
-    if (!opt.noAudio && !opt.audioFile)
+    if (!opt.noAudio && !opt.audioFile && !opt.audioCmd)
         sdlFlags |= SDL_INIT_AUDIO;
     if (SDL_Init(sdlFlags) != 0)
     {
@@ -283,6 +294,8 @@ int main(int argc, char** argv)
     {
         if (opt.audioFile)
             g_audioOut.reset(new WavAudioOut(audioHost, opt.audioFile));
+        else if (opt.audioCmd)
+            g_audioOut.reset(new PipeAudioOut(audioHost, opt.audioCmd, opt.audioPipeFrames));
         else
             g_audioOut.reset(new SdlAudioOut(audioHost));
         if (!g_audioOut->start())
@@ -300,6 +313,7 @@ int main(int argc, char** argv)
     input.setPotCallback(onPotChange); // Pro right stick jog wheel, as the IMX encoder (hardware.cpp:120)
     if (opt.keys && !input.addScript(opt.keys))
         usage(argv[0]);
+    input.setLogRaw(opt.logInput);
     const char* dev = deviceName(opt);
     if (!input.setDevice(dev))
         usage(argv[0]);

@@ -129,6 +129,15 @@ void SdlInput::joyEvent(const SDL_Event& e, uint32_t nowMs)
             joyId = SDL_JoystickInstanceID(joy);
         return;
     }
+    if (logRaw)
+    {
+        if (e.type == SDL_JOYBUTTONDOWN || e.type == SDL_JOYBUTTONUP)
+            fprintf(stderr, "raw: button %d %s\n", e.jbutton.button, e.type == SDL_JOYBUTTONDOWN ? "down" : "up");
+        else if (e.type == SDL_JOYHATMOTION)
+            fprintf(stderr, "raw: hat %d value %d\n", e.jhat.hat, e.jhat.value);
+        else if (e.type == SDL_JOYAXISMOTION)
+            fprintf(stderr, "raw: axis %d value %d\n", e.jaxis.axis, e.jaxis.value);
+    }
     // jdevice.which, jbutton.which, jhat.which and jaxis.which are all the instance id.
     if (!joy || e.jdevice.which != joyId)
         return;
