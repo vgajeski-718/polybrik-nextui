@@ -1,8 +1,11 @@
-# A tag polybrik11-* publishes an already tested build: the artifact of pak.yml run BUILD_RUN, not a new build.
+# Publishing a release with a new tag polybrik11-* on GitHub attaches an already tested build to it: the artifact
+# of pak.yml run BUILD_RUN, not a new build. A change to these files on a branch only tries the packing.
 name: release
 on:
   push:
     tags: ['polybrik11-*']
+    branches: ['**']
+    paths: ['.github/workflows/release.yml', '.github/release-notes.md', 'platforms/sdl/pak/tg5050/**']
 permissions:
   contents: write
   actions: read
@@ -43,6 +46,10 @@ jobs:
           PATH=/tmp/t/bin:$PATH sh /tmp/rel/polybrik11.sh install root@test
           diff -r /tmp/rel/PolyBrik11.pak sd/Tools/tg5050/PolyBrik11.pak && echo "installed copy is identical"
       - name: Publish
+        if: github.ref_type == 'tag'
         run: |
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "PolyBrik11 1.1.1 for TrimUI Smart Pro S" \
-            --notes-file .github/release-notes.md /tmp/rel/PolyBrik11-pak.zip /tmp/rel/polybrik11.sh
+          T="PolyBrik11 1.1.1 for TrimUI Smart Pro S"
+          for i in 1 2 3 4 5 6; do gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && break; sleep 5; done
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$T" --notes ""
+          gh release upload "$GITHUB_REF_NAME" /tmp/rel/PolyBrik11-pak.zip /tmp/rel/polybrik11.sh --clobber
+          gh release edit "$GITHUB_REF_NAME" --title "$T" --notes-file .github/release-notes.md
