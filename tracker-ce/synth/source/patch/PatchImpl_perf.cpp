@@ -216,6 +216,13 @@ Patch::optional_paramvalue_t PatchImpl::getParamFinalValue(int paramId) const
 {
     assert(paramId >= 0 && paramId < std::ssize(macroParamValues));
 
+#ifdef PLATFORM_SDL
+    // MIDI Out builds its first metadata before the values exist. The chip reads address 4 then; Linux faults.
+    if (paramId >= std::ssize(paramValues))
+    {
+        return std::nullopt;
+    }
+#endif
     const auto& value = paramValues[paramId];
 
     if (!value)
