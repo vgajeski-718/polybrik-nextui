@@ -1,6 +1,6 @@
 // Loads every .psyn synth plugin the way the app does, plays a note on its Init patch and on each factory patch,
 // and fails when a plugin is missing, silent or unstable. Runs under qemu-arm in CI and on the device over SSH.
-//   psyn_probe <folder with *.psyn, Patches/ and Samples/> [expected engine ...]
+//   psyn_probe <folder with *.psyn, Patches/ and Samples/> <engine ...>
 #include "PolySynth/Instrument.h"
 #include "PolySynth/MidiSource.h"
 #include "PolySynth/Patch.h"
@@ -145,6 +145,8 @@ int main(int argc, char** argv)
     for (int id : synth->getInstrumentTypeIds())
     {
         const std::string name = synth->getInstrumentName(id);
+        // The registry also has types that are no synths (MIDI out, effects): play the expected engines only.
+        if (std::none_of(argv + 2, argv + argc, [&](const char* e) { return name == e; })) { printf("%-6s type %3d: skipped\n", name.c_str(), id); continue; }
         seen.push_back(name);
         std::vector<std::string> patches = { "" };
         for (auto p : store->listPatchesByType(id)) patches.emplace_back(p);
