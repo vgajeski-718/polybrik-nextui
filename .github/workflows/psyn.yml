@@ -19,4 +19,10 @@ jobs:
           echo "/tmp/agt/bin" >> "$GITHUB_PATH"
       - run: sh platforms/sdl/t32/psyn-build.sh build-psyn/synths
       - run: docker run --rm -v "$PWD":/src -w /src debian:bullseye sh -c '. platforms/sdl/t32/debian-setup.sh && sh platforms/sdl/t32/psyn-probe-build.sh build-psyn/probe'
-      - run: qemu-arm-static -cpu max build-psyn/probe/psyn_probe build-psyn/synths ACD FAT VAP WTFM PERC DIRT PHZ CHIP OXIDE
+      - name: Play every plugin under QEMU
+        run: |
+          qemu-arm-static -cpu max build-psyn/probe/psyn_probe build-psyn/synths ACD FAT VAP WTFM PERC DIRT PHZ CHIP OXIDE | tee /tmp/probe.txt
+          test "${PIPESTATUS[0]}" = 0 || {
+            A=$(sed -nE 's/.* pc ([0-9a-f]+) lr ([0-9a-f]+).*/\1 \2/p; s/^STACK//p' /tmp/probe.txt)
+            [ -n "$A" ] && arm-none-eabi-addr2line -Cfpse build-psyn/probe/psyn_probe $A | grep -v '??' | head -40
+            exit 1; }

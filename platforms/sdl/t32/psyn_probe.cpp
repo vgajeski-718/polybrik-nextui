@@ -16,6 +16,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <dirent.h>
+#include <signal.h>
+#include <ucontext.h>
+#include <unistd.h>
 #include <sys/stat.h>
 
 using namespace polysynth;
@@ -75,6 +78,22 @@ struct Keys : MidiSource
 };
 
 static constexpr int kSampleRate = 44100;
+static char g_step[160] = "start";   // what was running, for the crash line
+static void step(const char* a, const char* b = "") { snprintf(g_step, sizeof g_step, "%s %s", a, b); }
+static void onCrash(int sig, siginfo_t* si, void* ctx)
+{
+    const mcontext_t& m = static_cast<ucontext_t*>(ctx)->uc_mcontext;
+    char b[400];
+    int n = snprintf(b, sizeof b, "CRASH signal %d at [%s] addr %p pc %08lx lr %08lx sp %08lx\nSTACK", sig, g_step, si->si_addr,
+                     (unsigned long)m.arm_pc, (unsigned long)m.arm_lr, (unsigned long)m.arm_sp);
+    if (write(1, b, n) < 0) {}
+    const unsigned long* sp = (const unsigned long*)m.arm_sp;   // return addresses for addr2line, good enough for a probe
+    for (int i = 0; i < 400; i++)
+        if ((sp[i] & 1) && sp[i] > 0x10000 && sp[i] < 0x400000) { n = snprintf(b, sizeof b, " %lx", sp[i]); if (write(1, b, n) < 0) {} }
+    if (write(1, "\n", 1) < 0) {}
+    _exit(3);
+}
+
 struct Result { float peak = 0; bool bad = false; double load = 0; };
 
 static Result play(Synth& synth, Keys& keys)
@@ -104,9 +123,15 @@ int main(int argc, char** argv)
 {
     if (argc < 2) return 2;
     setvbuf(stdout, nullptr, _IOLBF, 0);
+    struct sigaction sa{};
+    sa.sa_sigaction = onCrash;
+    sa.sa_flags = SA_SIGINFO;
+    for (int sig : { SIGSEGV, SIGBUS, SIGILL, SIGABRT, SIGFPE }) sigaction(sig, &sa, nullptr);
     const std::string root = argv[1];
     auto synth = Synth::createSynth([](size_t n) -> void* { return aligned_alloc(32, (n + 31) & ~(size_t)31); });
+    step("load plugins");
     synth->addFileSystem(Synth::FileSystemId::kSynths, std::make_unique<Files>(root + "/"));
+    step("patch and sample folders");
     synth->addFileSystem(Synth::FileSystemId::kPatches, std::make_unique<Files>(root + "/Patches/"));
     synth->addFileSystem(Synth::FileSystemId::kSamples, std::make_unique<Files>(root + "/Samples/"));
     std::shared_ptr<SampleStore> samples = synth->createSampleStore(Synth::FileSystemId::kSamples);
@@ -127,6 +152,7 @@ int main(int argc, char** argv)
         double load = 0;
         for (const auto& p : patches)
         {
+            step(name.c_str(), p.empty() ? "Init" : p.c_str());
             std::shared_ptr<Patch> patch = store->createPatch(id);
             if (!patch || (!p.empty() && !store->loadPatch(p, *patch, false))) { unread++; printf("  %s: cannot load %s\n", name.c_str(), p.c_str()); continue; }
             if (!instrument)
