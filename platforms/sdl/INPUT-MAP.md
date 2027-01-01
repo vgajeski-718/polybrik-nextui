@@ -55,7 +55,9 @@ Select + Start held 500 ms calls the firmware power callback; the firmware then 
 ## Device detection
 Both devices have two buttons under the screen: printed L4 / R4 on the Brick Pro, L3 / R3 on the plain Brick (same function, ids `f1` / `f2`). The legend uses each device's print: on the plain Brick its cells and hints say L3 / R3. On the Pro, L3 / R3 are the stick clicks.
 
-`--device` or the `DEVICE` environment variable picks `brick` or `brickpro` (default `brick`). On the plain Brick raw b9 / b10 are L4 / R4; on the Pro they are the stick clicks and L4 / R4 are b11 / b12. The stick axes exist only in the Pro table. The stick thresholds are not device-verified yet.
+`--device` or the `DEVICE` environment variable picks `brick`, `brickpro` or `smartpros` (default `brick`). On the plain Brick raw b9 / b10 are L4 / R4; on the Pro they are the stick clicks and L4 / R4 are b11 / b12. The stick axes exist only in the Pro table. The stick thresholds are not device-verified yet.
+
+**Smart Pro S** (`smartpros`, NextUI `tg5050`): the same raw numbers as the plain Brick, read on the device, but b9 / b10 are the stick clicks and there are no L4 / R4. So L3 (left stick click) is the mod key and R3 (right stick click) the action list, and wherever this page says L4 / R4, press L3 / R3. The left stick is the column keys and the right stick the jog wheel, as on the Pro. The Pro's R3 preview is on L3 + R1.
 
 ## Ideas (post-MVP)
 - Haptic ticks on the jog wheel, Pro only. Not checked: whether the Brick's haptics setting drives a motor reachable from a pak; needs its own device probe.

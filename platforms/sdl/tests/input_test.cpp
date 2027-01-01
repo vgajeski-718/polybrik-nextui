@@ -139,8 +139,9 @@ int main()
     // everything but l3/r3, brickpro everything; the indices that differ per device
     const BrickDevice* brick = InputMap::brickDevice("brick");
     const BrickDevice* pro = InputMap::brickDevice("brickpro");
-    assert(brick && pro && !InputMap::brickDevice("nope"));
-    for (const BrickDevice* d : { brick, pro })
+    const BrickDevice* sps = InputMap::brickDevice("smartpros");
+    assert(brick && pro && sps && !InputMap::brickDevice("nope"));
+    for (const BrickDevice* d : { brick, pro, sps })
         for (size_t i = 0; i < d->count; i++)
         {
             const JoySource& s = d->sources[i];
@@ -155,7 +156,11 @@ int main()
         bool stick = !strcmp(id, "l3") || !strcmp(id, "r3") || !strncmp(id, "ls_", 3);
         assert((InputMap::joySource(*brick, id) != nullptr) == !stick);
         assert(InputMap::joySource(*pro, id) != nullptr);
+        bool click = !strcmp(id, "l3") || !strcmp(id, "r3");   // Smart Pro S: the clicks are f1 / f2
+        assert((InputMap::joySource(*sps, id) != nullptr) == !click);
     }
+    assert(InputMap::joySource(*sps, "f1")->index == 9 && InputMap::joySource(*sps, "f2")->index == 10);
+    assert(InputMap::joySource(*sps, "ls_up")->kind == JoyKind::AxisNeg && InputMap::joySource(*sps, "wheel_y")->index == 4);
     assert(InputMap::joySource(*brick, "f1")->index == 9 && InputMap::joySource(*brick, "f2")->index == 10);
     assert(InputMap::joySource(*pro, "f1")->index == 11 && InputMap::joySource(*pro, "f2")->index == 12);
     assert(InputMap::joySource(*pro, "l3")->index == 9 && InputMap::joySource(*pro, "r3")->index == 10);
@@ -169,10 +174,12 @@ int main()
     std::string unBrick = unreachable(*brick), unPro = unreachable(*pro);
     printf("unreachable on brick: %s\n", unBrick.c_str());
     printf("unreachable on brickpro: %s\n", unPro.c_str());
+    std::string unSps = unreachable(*sps);
     const char* modules = "pattern song file config master params perf sample_load sample_play "
                           "sample_edit sample_rec";
     const char* common = "screen1 screen2 screen3 screen4 screen5 screen6 screen7 screen8 game ";
     assert(unBrick == std::string("note instr fx1 fx2 ") + common + modules); // note / instr / fx keys: A (column); modules: Menu grid
+    assert(unSps == unPro);
     assert(unPro == std::string(common) + modules); // note / instr / fx keys: left stick on the Pro
 
     int r = SDL_Init(SDL_INIT_EVENTS);

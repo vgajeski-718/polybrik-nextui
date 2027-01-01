@@ -2,11 +2,12 @@
 # Headless screenshot of the app on the Brick, driven by a --keys script. Never touches the screen or the
 # real SD root: binary and a copy of the SD root run from /tmp/pbshot, the PNG comes back to OUT.
 #   platforms/sdl/devtests/brick-shot.sh 'KEYS' OUT.png [AT_MS, default 3000] [PAK, default PolyBrik] [HOST, default $BRICK_HOST or brick]
+# PAK_PLATFORM=tg5050 for the Smart Pro S (default tg5040).
 # BIN=path/to/tracker-sdl runs that local binary instead of the pak's (stripped copy sent to /tmp).
 # Example (synth Instrument page in the 32-bit app): brick-shot.sh '200:fn2,700:instr:1500,1000:up,1300:up' synth.png
 set -eu
 KEYS="$1"; OUT="$2"; AT="${3:-3000}"; PAK="${4:-PolyBrik}"; HOST="${5:-${BRICK_HOST:-brick}}"
-REMOTE_BIN=/mnt/SDCARD/Tools/tg5040/$PAK.pak/tracker-sdl
+REMOTE_BIN=/mnt/SDCARD/Tools/${PAK_PLATFORM:-tg5040}/$PAK.pak/tracker-sdl
 if [ -n "${BIN:-}" ]; then
   ssh -o ConnectTimeout=5 "$HOST" "mkdir -p /tmp/pbbin"; scp -q "$BIN" "$HOST:/tmp/pbbin/tracker-sdl"; REMOTE_BIN=/tmp/pbbin/tracker-sdl
 fi

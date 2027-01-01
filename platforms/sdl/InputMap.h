@@ -49,7 +49,7 @@ struct JoySource
 };
 struct BrickDevice
 {
-    const char* name; // "brick" or "brickpro", as the DEVICE environment variable
+    const char* name; // "brick", "brickpro" or "smartpros", as the DEVICE environment variable
     const JoySource* sources;
     size_t count;
 };

@@ -32,7 +32,7 @@ Read this before changing code, whether you are a person or a coding agent. Each
 
 ## Display
 
-- The firmware draws for an FT812 (EVE) chip; `platforms/sdl/eve/` emulates it into an 800 x 480 canvas. The presenters (`io/raw/FbdevDisplayOut` on the device, `io/sdl/SdlDisplayOut` on desktop) scale it and draw the legend strip.
+- The firmware draws for an FT812 (EVE) chip; `platforms/sdl/eve/` emulates it into an 800 x 480 canvas. The presenters (`io/raw/FbdevDisplayOut` on the Brick, `io/raw/DrmDisplayOut` on the Smart Pro S, `io/sdl/SdlDisplayOut` on desktop) scale it and draw the legend strip.
 - **Control drawings are cached** in RAM_G slots (one per control) until the control refreshes. Any rule that hides or changes how a control draws (for example the label suppression in `libs/NewDisplay/label.cpp`) must not change while a page is open, or stale drawings stay on screen.
 - SDL builds have 80 control slots (`controlsCount`). The image viewer's picture lives above the slot snapshots (`sdlImageViewerJpegAddress`); move it if you add slots.
 
@@ -56,10 +56,11 @@ Read this before changing code, whether you are a person or a coding agent. Each
 
 - Never kill `nextui.elf` over SSH; launch paks from the Tools menu.
 - `platforms/sdl/devtests/brick-shot.sh 'KEYS' out.png` runs the app headless from `/tmp` and copies a screenshot back, without touching the screen or the user's SD folder. `BIN=path` runs a local build.
-- NextUI passes `DEVICE` (`brick` or `brickpro`); the key map and legend follow it.
+- NextUI passes `DEVICE` (`brick`, `brickpro` or `smartpros`); the key map and legend follow it.
 - The deploy scripts and `brick-shot.sh` reach the device over SSH at `$BRICK_HOST` (default `brick`, an SSH alias or address of your own).
 - The device has no `timeout` command, and busybox `cp` has no `-n` (no-overwrite): test shell code on the device.
 - The 64-bit binary needs `LD_LIBRARY_PATH=/usr/trimui/lib:/usr/lib`; the 32-bit binary is static.
+- Smart Pro S (`tg5050`, kernel 5.15, runs the 32-bit app): the panel is driven through DRM (`io/raw/DrmDisplayOut`). `/dev/fb0` exists, takes writes and pans without an error, and is never shown. Set `PAK_PLATFORM=tg5050` for `deploy-t32.sh` and `brick-shot.sh`. On Linux, `platforms/sdl/t32/build-debian.sh` builds the pak.
 - Do not overwrite a pak's binary while it runs (`ps | grep tracker-sdl`).
 
 ## Factory content (`platforms/sdl/pak/content/`)

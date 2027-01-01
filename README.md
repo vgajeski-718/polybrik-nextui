@@ -60,8 +60,8 @@ PolyBrik combines code and content under several licenses. In short: **PolyBrik 
 
 PolyBrik is a NextUI pak.
 
-1. Install [NextUI](https://github.com/LoveRetro/NextUI) on your Brick or Brick Pro if it is not there yet.
-2. Copy the `PolyBrik.pak` folder into `Tools/tg5040/` on the SD card, so you have `/Tools/tg5040/PolyBrik.pak/launch.sh` and `tracker-sdl` next to it.
+1. Install [NextUI](https://github.com/LoveRetro/NextUI) on your Brick, Brick Pro or Smart Pro S if it is not there yet.
+2. Copy the `PolyBrik.pak` folder into `Tools/tg5040/` on the SD card, so you have `/Tools/tg5040/PolyBrik.pak/launch.sh` and `tracker-sdl` next to it. On the Smart Pro S the folder is `Tools/tg5050/`.
 3. On the device, open **Tools** in NextUI and start **PolyBrik**.
 
 ### Your files

@@ -29,6 +29,11 @@ add_executable(png_test png_test.cpp ${PSDL}/io/Png.cpp ${PSDL}/eve/Canvas.cpp)
 target_include_directories(png_test PRIVATE ${PSDL})
 target_compile_options(png_test PRIVATE ${TEST_FLAGS})
 
+# --- framebuffer geometry (io/raw/FbLayout.h) ---
+add_executable(fblayout_test fblayout_test.cpp)
+target_include_directories(fblayout_test PRIVATE ${PSDL})
+target_compile_options(fblayout_test PRIVATE ${TEST_FLAGS})
+
 # --- input lane (io/sdl/SdlInput, InputMap) ---
 # SdlInput takes a real PlatformImpl (power callback), so its member Impls are listed;
 # tracker_core gives the include dirs, defines and the two PolyUtil string helpers

@@ -16,6 +16,7 @@
 #include "io/WavAudioOut.h"
 #include "io/sdl/SdlAudioOut.h"
 #ifdef POLYBRIK_FBDEV
+#include "io/raw/DrmDisplayOut.h"
 #include "io/raw/FbdevDisplayOut.h"
 #else
 #include "io/sdl/SdlDisplayOut.h"
@@ -73,7 +74,7 @@ void usage(const char* argv0)
     fprintf(stderr,
             "usage: %s --sd DIR [--headless] [--fullscreen] [--scale N | --no-scale] [--quit-after MS] [--log FILE]\n"
             "          [--screenshot PATH] [--screenshot-at MS] [--dump-dl] [--keys SPEC]\n"
-            "          [--audio-file PATH | --no-audio] [--device brick|brickpro] [--no-legend]\n"
+            "          [--audio-file PATH | --no-audio] [--device brick|brickpro|smartpros] [--no-legend]\n"
             "          [--screenshot-strip PATH] [--no-window] [--from-ready] [--sim-clock]\n          [--generic-r4]\n",
             argv0);
     exit(2);
@@ -239,7 +240,13 @@ int main(int argc, char** argv)
     std::unique_ptr<IDisplayOut> out;
     if (!opt.headless && !opt.noWindow)
 #ifdef POLYBRIK_FBDEV
-        out.reset(new FbdevDisplayOut("/dev/fb0", opt.scale == 1));   // --scale 1 / --no-scale: 1:1; --fullscreen does not apply
+    {
+        // --scale 1 / --no-scale: 1:1; --fullscreen does not apply. The Smart Pro S never shows its /dev/fb0.
+        if (strcmp(deviceName(opt), "smartpros"))
+            out.reset(new FbdevDisplayOut("/dev/fb0", opt.scale == 1));
+        else if (!(out = DrmDisplayOut::open("/dev/dri/card0", opt.scale == 1)))
+            return 1;
+    }
 #else
         out.reset(new SdlDisplayOut(opt.scale, opt.fullscreen));
 #endif

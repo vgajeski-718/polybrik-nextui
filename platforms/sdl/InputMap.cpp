@@ -182,9 +182,38 @@ static const JoySource kBrickProSources[] = {
     { "wheel_x", JoyKind::Wheel, 3, 0 },
     { "wheel_y", JoyKind::Wheel, 4, 0 },
 };
+// Smart Pro S (NextUI tg5050), read on the device: the Brick's numbering, but b9 / b10 are the stick clicks and
+// there are no L4 / R4. The clicks take their place (L3 mod, R3 list, as the plain Brick's keys are printed), so
+// there are no l3 / r3 inputs here; the sticks work as on the Pro.
+static const JoySource kSmartProSSources[] = {
+    { "dpad_up", JoyKind::Hat, 0, SDL_HAT_UP },
+    { "dpad_down", JoyKind::Hat, 0, SDL_HAT_DOWN },
+    { "dpad_left", JoyKind::Hat, 0, SDL_HAT_LEFT },
+    { "dpad_right", JoyKind::Hat, 0, SDL_HAT_RIGHT },
+    { "south", JoyKind::Button, 0, 0 },
+    { "east", JoyKind::Button, 1, 0 },
+    { "west", JoyKind::Button, 2, 0 },
+    { "north", JoyKind::Button, 3, 0 },
+    { "l1", JoyKind::Button, 4, 0 },
+    { "r1", JoyKind::Button, 5, 0 },
+    { "select", JoyKind::Button, 6, 0 },
+    { "start", JoyKind::Button, 7, 0 },
+    { "menu", JoyKind::Button, 8, 0 },
+    { "l2", JoyKind::Axis, 2, 0 },
+    { "r2", JoyKind::Axis, 5, 0 },
+    { "f1", JoyKind::Button, 9, 0 },
+    { "f2", JoyKind::Button, 10, 0 },
+    { "ls_left", JoyKind::AxisNeg, 0, 0 },
+    { "ls_right", JoyKind::Axis, 0, 0 },
+    { "ls_up", JoyKind::AxisNeg, 1, 0 },
+    { "ls_down", JoyKind::Axis, 1, 0 },
+    { "wheel_x", JoyKind::Wheel, 3, 0 },
+    { "wheel_y", JoyKind::Wheel, 4, 0 },
+};
 const BrickDevice kBrickDevices[] = {
     { "brick", kBrickSources, sizeof(kBrickSources) / sizeof(kBrickSources[0]) },
     { "brickpro", kBrickProSources, sizeof(kBrickProSources) / sizeof(kBrickProSources[0]) },
+    { "smartpros", kSmartProSSources, sizeof(kSmartProSSources) / sizeof(kSmartProSSources[0]) },
 };
 const size_t kBrickDeviceCount = sizeof(kBrickDevices) / sizeof(kBrickDevices[0]);
 

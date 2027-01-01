@@ -1,7 +1,8 @@
 #!/bin/sh
-# PolyBrik / PolyBrik64 pak launcher for NextUI on the TrimUI Brick / Brick Pro (tg5040), with the
+# PolyBrik / PolyBrik64 pak launcher for NextUI on the TrimUI Brick / Brick Pro (tg5040)
+# and Smart Pro S (tg5050), with the
 # usual NextUI pak conventions (LD_LIBRARY_PATH order, stay_awake, governor restore).
-# Lives at /mnt/SDCARD/Tools/tg5040/<pak>.pak/launch.sh next to tracker-sdl; log in $LOGS_PATH/<pak>.txt.
+# Lives at /mnt/SDCARD/Tools/<platform>/<pak>.pak/launch.sh next to tracker-sdl; log in $LOGS_PATH/<pak>.txt.
 PAK_DIR="$(dirname "$0")"
 PAK_NAME="$(basename "$PAK_DIR" .pak)"
 LOGS_PATH="${LOGS_PATH:-/tmp}"
