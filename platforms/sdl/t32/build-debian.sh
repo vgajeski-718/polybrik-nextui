@@ -6,10 +6,18 @@
 # Debian's glibc 2.31 supports kernels from 3.2.
 set -eu
 export DEBIAN_FRONTEND=noninteractive
-if ! apt-get update -qq; then   # Debian 11 has left the main mirrors
-    echo "deb http://archive.debian.org/debian bullseye main" > /etc/apt/sources.list
-    apt-get -o Acquire::Check-Valid-Until=false update -qq
+# Debian 11 has left the main mirrors. snapshot.debian.org keeps every dated state of the archive, and the image
+# names the one it was made from in commented lines; fall back to a fixed date.
+L=/etc/apt/sources.list
+if grep -q '^# *deb http://snapshot' "$L"; then
+    sed -n 's/^# *\(deb http:\/\/snapshot\)/\1/p' "$L" > "$L.new" && mv "$L.new" "$L"
+else
+    S=http://snapshot.debian.org/archive; D=20260815T000000Z
+    printf 'deb %s/debian/%s bullseye main\ndeb %s/debian-security/%s bullseye-security main\n' $S $D $S $D > "$L"
 fi
+cat "$L"
+printf 'Acquire::Check-Valid-Until "false";\nAcquire::Retries "8";\n' > /etc/apt/apt.conf.d/99snapshot
+apt-get update -qq
 apt-get install -y -qq --no-install-recommends ca-certificates curl bzip2 xz-utils binutils file git make perl \
     python3-pip gcc libc6-dev gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf libc6-dev-armhf-cross >/dev/null
 pip3 install -q "cmake>=3.24,<4"   # CMakeLists.txt uses LINK_GROUP; Debian 11 has 3.18
