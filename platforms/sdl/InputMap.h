@@ -55,6 +55,7 @@ struct BrickDevice
     // Menu and Select trade jobs: Select (next to Start) is the firmware's Menu, and Menu records. For devices
     // where Menu sits under the thumb that works the D-pad, which Menu needs held.
     bool menuOnSelect = false;
+    bool clickMod = false; // the mod key is a stick click: a click alone switches it on or off, holding works as ever
 };
 
 namespace InputMap

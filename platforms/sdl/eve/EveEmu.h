@@ -86,7 +86,9 @@ private:
     int back = 0;
     uint32_t cmdRead = 0, cmdWrite = 0, dlLen = 0, burstBase = 0, burstLen = 0;
     BitmapDesc handles[32]{};                           // persists across DLSTART (fonts set once at boot)
-    FontDesc fonts[32]{};                               // metric blocks from CMD_SETFONT2
+    FontDesc fonts[32]{};                               // metric blocks from CMD_SETFONT2 or bindFont
+    std::vector<uint32_t> fontBlocks;                   // RAM_G addresses fontWrite put a metric block at
+    void bindFont(int handle, uint32_t source);         // a list pointed a handle at an uploaded font
     double M[6] = { 1, 0, 0, 0, 1, 0 };                 // coprocessor matrix, bitmap -> screen, [a b c; d e f]
     uint32_t numberBase = 10;
     std::vector<uint32_t> displayed;

@@ -240,8 +240,8 @@ static const JoySource kSmartProSKnulliSources[] = {
 const BrickDevice kBrickDevices[] = {
     { "brick", kBrickSources, sizeof(kBrickSources) / sizeof(kBrickSources[0]) },
     { "brickpro", kBrickProSources, sizeof(kBrickProSources) / sizeof(kBrickProSources[0]) },
-    { "smartpros", kSmartProSSources, sizeof(kSmartProSSources) / sizeof(kSmartProSSources[0]), true },
-    { "smartpros-knulli", kSmartProSKnulliSources, sizeof(kSmartProSKnulliSources) / sizeof(kSmartProSKnulliSources[0]), true },
+    { "smartpros", kSmartProSSources, sizeof(kSmartProSSources) / sizeof(kSmartProSSources[0]), true, true },
+    { "smartpros-knulli", kSmartProSKnulliSources, sizeof(kSmartProSKnulliSources) / sizeof(kSmartProSKnulliSources[0]), true, true },
 };
 const size_t kBrickDeviceCount = sizeof(kBrickDevices) / sizeof(kBrickDevices[0]);
 

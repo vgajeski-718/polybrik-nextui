@@ -347,6 +347,7 @@ int main(int argc, char** argv)
         if (SimClock::on)
             SimClock::us = (SimClock::us / 1000u + 1u) * 1000u;
         const uint64_t now = nowMs();
+        input.setClickMod(!listVisible());
         input.pump((uint32_t)now, ready);
         if (input.quitRequested())
             break;

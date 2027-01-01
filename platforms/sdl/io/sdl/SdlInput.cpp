@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 SdlInput::SdlInput(ButtonsImpl& buttons, PlatformImpl& platform)
   : buttons(buttons), platform(platform), device(InputMap::brickDevice("brick")),
@@ -91,14 +92,31 @@ void SdlInput::onPhysical(const char* input, bool down, uint32_t nowMs)
     if (physDown[row] == down)
         return;
     physDown[row] = down;
+    if (down)
+        modUsed = true;   // the mod key's own press clears it below
     // Select as Menu: a D-pad press right behind it must find Menu already held, not wait out the chord delay.
     if (down && device->menuOnSelect && row != selRow && row != staRow && physDueMs[selRow])
         deliver(selRow, true);
 
     if (!strcmp(b->input, InputMap::kModInput))
     {
-        modDown = down; // latched keys keep the target they had at press
-        deliver(row, down);
+        // latched keys keep the target they had at press
+        if (down)
+        {
+            if (modOn)
+                deliver(row, false);   // on by a click: the firmware gets a fresh press
+            modDown = true;
+            modUsed = modOn;   // the click that switches it off again
+            modDownMs = nowMs;
+            deliver(row, true);
+        }
+        else if (device->clickMod && !clickModOff && !modUsed && nowMs - modDownMs < kClickMs)
+            modOn = true;
+        else
+        {
+            modOn = modDown = false;
+            deliver(row, false);
+        }
     }
     else if (row == selRow || row == staRow)
     {
@@ -144,7 +162,11 @@ void SdlInput::joyEvent(const SDL_Event& e, uint32_t nowMs)
     if (e.type == SDL_JOYDEVICEREMOVED)
     {
         for (size_t i = 0; i < InputMap::kBrickBindingCount; i++)
+        {
+            if (InputMap::kBrickBindings[i].input == std::string(InputMap::kModInput) && modDown)
+                modUsed = physDown[i] = true;   // a mod switched on by a click goes off too
             onPhysical(InputMap::kBrickBindings[i].input, false, nowMs); // no stuck keys
+        }
         SDL_JoystickClose(joy);
         joy = nullptr;
         joyId = -1;

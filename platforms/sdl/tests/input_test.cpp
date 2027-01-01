@@ -474,6 +474,24 @@ int main()
         assert(g_log.empty());
         in.onPhysical("start", false, 4400); in.onPhysical("select", false, 4410);
         assert(g_log.empty());
+        // the stick click: a click switches the mod key on, the next one off; held with another key it ends on release
+        in.onPhysical("f1", true, 5000); in.onPhysical("f1", false, 5100);
+        assert(g_log == P("mod") && in.modHeld());
+        g_log.clear();
+        in.onPhysical("dpad_up", true, 5200); in.onPhysical("dpad_up", false, 5250);
+        in.onPhysical("dpad_down", true, 5300); in.onPhysical("dpad_down", false, 5350);
+        assert(g_log == P("fn1") + R("fn1") + P("fn3") + R("fn3") && in.modHeld());
+        in.onPhysical("f1", true, 5400); in.onPhysical("f1", false, 5450);
+        assert(!in.modHeld());
+        in.onPhysical("f1", true, 6000); in.onPhysical("dpad_up", true, 6050); in.onPhysical("dpad_up", false, 6100);
+        in.onPhysical("f1", false, 6150);
+        assert(!in.modHeld());                                                  // used while held
+        in.onPhysical("f1", true, 7000); in.onPhysical("f1", false, 7900);
+        assert(!in.modHeld());                                                  // a long press, unused
+        in.setClickMod(false);                                                  // action list up: every click is a press
+        in.onPhysical("f1", true, 8000); in.onPhysical("f1", false, 8050);
+        assert(!in.modHeld());
+        in.setClickMod(true); g_log.clear();
     }
 
     // --- the SDL joystick path, through a virtual joystick laid out like the Pro

@@ -53,6 +53,7 @@ class SdlInput
     // The paste target is Shift + Copy (Shift kept on release while west is down).
     void onPhysical(const char* input, bool down, uint32_t nowMs);
     // For the legend strip: whether L4 (mod) is held, and the active device map.
+    void setClickMod(bool on) { clickModOff = !on; }   // off while the action list is up: there the key turns its pages
     bool modHeld() const { return modDown; }
     bool isDown(const char* input) const;   // physical state of one pad input
     const BrickDevice& currentDevice() const { return *device; }
@@ -100,6 +101,10 @@ class SdlInput
     const BrickDevice* device;
     SDL_Joystick* joy = nullptr;
     int32_t joyId = -1;           // SDL instance id of joy
+    bool modOn = false;              // clickMod: switched on by a click, stays down after the release
+    bool modUsed = false;            // another key went down during this press: a hold, not a click
+    uint32_t modDownMs = 0;
+    static constexpr uint32_t kClickMs = 400;
     bool modDown = false;
     // Per kBrickBindings row (transient runtime index, rebuilt from the table each run).
     std::vector<bool> physDown;
@@ -112,6 +117,7 @@ class SdlInput
     int wheelX = 0, wheelY = 0;      // last right stick axes
     int wheelStep = -1;              // detent of the last angle, -1 inside kWheelRadius
     bool logRaw = false;
+    bool clickModOff = false;
     std::vector<ScriptEvent> script;
     size_t scriptNext = 0;
     bool scriptStarted = false;
