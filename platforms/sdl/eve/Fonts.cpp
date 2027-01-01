@@ -23,11 +23,11 @@ FontDesc parseMetricBlock(const uint8_t* block)
 
 int romFontSubstitute(const FontDesc fonts[32], int romFont)
 {
-    static const int nominal[3] = { 19, 22, 26 };   // ROM fonts 27, 28, 29
-    if (romFont < 27 || romFont > 29) return -1;
-    const int target = nominal[romFont - 27];
+    static const int nominal[16] = { 8, 8, 16, 16, 13, 17, 20, 22, 29, 38, 16, 20, 25, 28, 36, 49 };   // heights of ROM fonts 16..31
+    if (romFont < 16 || romFont > 31) return -1;
+    const int target = nominal[romFont - 16];
     int best = -1, bestDiff = 0;
-    for (int h = 1; h < 32; h++) {
+    for (int h = 1; h < 16; h++) {
         if (!fonts[h].valid) continue;
         const int diff = abs((int)fonts[h].height - target);
         if (best < 0 || diff < bestDiff) { best = h; bestDiff = diff; }

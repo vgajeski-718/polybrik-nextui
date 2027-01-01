@@ -70,7 +70,7 @@ inline uint32_t fx8(double v) { return (uint32_t)(int32_t)llround(v * 256.0); }
 }   // namespace
 
 EveEmu::EveEmu(Canvas& c)
-    : canvas(c), ramG(EVE_RAM_G_SIZE, 0), ramDl(EVE_RAM_DL_SIZE, 0), ramCmd(EVE_RAM_CMD_SIZE, 0)
+    : canvas(c), ramG(EVE_RAM_G_SIZE, 0), ramCmd(EVE_RAM_CMD_SIZE, 0), ramDl{ std::vector<uint8_t>(EVE_RAM_DL_SIZE, 0), std::vector<uint8_t>(EVE_RAM_DL_SIZE, 0) }
 {
 }
 
@@ -80,7 +80,7 @@ uint8_t* EveEmu::mem(uint32_t addr, uint32_t n)
 {
     if (addr < EVE_RAM_G_SIZE && n <= EVE_RAM_G_SIZE - addr) return ramG.data() + addr;
     if (addr >= EVE_RAM_DL && addr - EVE_RAM_DL < EVE_RAM_DL_SIZE && n <= EVE_RAM_DL_SIZE - (addr - EVE_RAM_DL))
-        return ramDl.data() + (addr - EVE_RAM_DL);
+        return ramDl[back].data() + (addr - EVE_RAM_DL);
     if (addr >= EVE_RAM_CMD && addr - EVE_RAM_CMD < EVE_RAM_CMD_SIZE && n <= EVE_RAM_CMD_SIZE - (addr - EVE_RAM_CMD))
         return ramCmd.data() + (addr - EVE_RAM_CMD);
     if (!logged[LOG_MEM]) {
@@ -95,8 +95,32 @@ void EveEmu::memWrite(uint32_t addr, const uint8_t* p, uint32_t n)
     if (uint8_t* d = mem(addr, n)) memcpy(d, p, n);
 }
 
+// ROM fonts have no glyphs here: the firmware is given the metrics of the nearest uploaded font, and the ROM
+// font's bitmap handle draws that font's glyphs.
+bool EveEmu::romRead(uint32_t addr, uint8_t* p, uint32_t n)
+{
+    if (addr == EVE_ROM_FONT_PTR && n == 4) {
+        for (int i = 0; i < 4; i++) p[i] = (uint8_t)(EVE_ROM_FONTS >> (8 * i));
+        return true;
+    }
+    if (addr < EVE_ROM_FONTS || addr >= EVE_ROM_FONTS + 16 * 148) return false;
+    memset(p, 0, n);
+    const int font = 16 + (int)((addr - EVE_ROM_FONTS) / 148);
+    const int sub = romFontSubstitute(fonts, font);
+    if (sub < 0) return true;
+    const FontDesc& f = fonts[sub];
+    handles[font] = handles[sub];
+    uint8_t block[148] = {};
+    memcpy(block, f.widths, 128);
+    const uint32_t fields[5] = { f.format, f.stride, f.width, f.height, f.pointer };
+    memcpy(block + 128, fields, sizeof fields);   // little-endian, like every host this runs on
+    memcpy(p, block, n < sizeof block ? n : sizeof block);
+    return true;
+}
+
 void EveEmu::memRead(uint32_t addr, uint8_t* p, uint32_t n)
 {
+    if (romRead(addr, p, n)) return;
     if (uint8_t* s = mem(addr, n)) memcpy(p, s, n);
     else memset(p, 0, n);
 }
@@ -184,6 +208,18 @@ void EveEmu::endBurst()
     execFifo();
 }
 
+void EveEmu::swapList(uint32_t bytes)
+{
+    displayed.resize(bytes / 4);
+    memcpy(displayed.data(), ramDl[back].data(), bytes);
+    GfxState st;
+    rasterise(displayed.data(), displayed.size(), st);   // ends at the list's DISPLAY word
+    back ^= 1;
+    frameReady = true;
+    lastSwapTime = std::chrono::steady_clock::now();
+    lastSwapSimUs = SimClock::us;
+}
+
 bool EveEmu::takeFrame()
 {
     const bool r = frameReady;
@@ -194,7 +230,7 @@ bool EveEmu::takeFrame()
 void EveEmu::dlAppend(uint32_t w)
 {
     if (dlLen + 4 <= EVE_RAM_DL_SIZE) {
-        memcpy(ramDl.data() + dlLen, &w, 4);
+        memcpy(ramDl[back].data() + dlLen, &w, 4);
         dlLen += 4;
     }
 }
@@ -230,20 +266,11 @@ void EveEmu::execFifo()
         const char* extra = nullptr;
         switch (w) {
             case CMD_DLSTART: dlLen = 0; break;   // scissor and colours are re-emitted by the firmware itself
-            case CMD_SWAP: {
-                displayed.resize(dlLen / 4);
-                memcpy(displayed.data(), ramDl.data(), dlLen);
-                GfxState st;
-                rasterise(displayed.data(), displayed.size(), st);
-                frameReady = true;
-                lastSwapTime = std::chrono::steady_clock::now();
-                lastSwapSimUs = SimClock::us;
-                break;
-            }
+            case CMD_SWAP: swapList(dlLen); break;
             case CMD_APPEND: {
                 const uint32_t ptr = arg(1), num = arg(2);
                 const uint32_t n = std::min(num, EVE_RAM_DL_SIZE - dlLen);
-                if (const uint8_t* src = mem(ptr, n)) memcpy(ramDl.data() + dlLen, src, n);
+                if (const uint8_t* src = mem(ptr, n)) memcpy(ramDl[back].data() + dlLen, src, n);
                 dlLen += n;
                 used = 12;
                 break;
@@ -361,11 +388,7 @@ void EveEmu::execFifo()
 void EveEmu::expandText(int16_t x0, int16_t y0, uint16_t font, uint16_t opts, const std::string& s)
 {
     int handle = font & 31;
-    if (font >= 27 && font <= 29) {
-        int& sub = romFont[font - 27];
-        if (sub < 0) sub = romFontSubstitute(fonts, font);
-        handle = sub;
-    }
+    if (font >= 16 && font <= 31) handle = romFontSubstitute(fonts, font);
     if (handle < 0 || !fonts[handle].valid) {
         if (!logged[LOG_FONT]) {
             logged[LOG_FONT] = true;

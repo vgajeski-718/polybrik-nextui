@@ -1,16 +1,17 @@
 #include "eve/EveDisplayDriver.h"
 #include "SimClock.h"
-#include "displayStructs.h"
 
-static_assert(EVE_RAM_G_SIZE == sdlRamGEnd, "core image addresses assume the emulator's RAM_G size");
-
-// 0 until 16 ms after the last CMD_SWAP; always 1 while a LOADIMAGE collects bytes.
+// 0 until 16 ms after the last swap; always 1 while a LOADIMAGE collects bytes.
 uint8_t EveDisplayDriver::isCoProEmpty()
 {
-    if (emu.collectingImage()) return 1;
-    // processDisplayUpdateImmediate busy-waits on this, so each poll lets 1 simulated us pass.
-    if (SimClock::on) return ++SimClock::us - emu.lastSwapSim() >= 16000u ? 1 : 0;
-    return std::chrono::steady_clock::now() - emu.lastSwap() >= std::chrono::milliseconds(16) ? 1 : 0;
+    return emu.collectingImage() || frameDone();
+}
+
+bool EveDisplayDriver::frameDone() const
+{
+    // cDisplay::waitForChip busy-waits on this, so each poll lets 1 simulated us pass.
+    if (SimClock::on) return ++SimClock::us - emu.lastSwapSim() >= 16000u;
+    return std::chrono::steady_clock::now() - emu.lastSwap() >= std::chrono::milliseconds(16);
 }
 
 // API_LIB_WriteDataToCMD (API_Layer.cpp:302): JPEG bytes appended to the FIFO in bursts of at

@@ -13,10 +13,10 @@
 #include <vector>
 
 // Address map (FT81x.h).
-// RAM_G is 2 MB, not the FT812's 1 MB: the image viewer decodes above the control snapshots
-// (core displayStructs.h sdlRamGEnd, patch 30). Still below RAM_DL and inside BITMAP_SOURCE's 22 bits.
-constexpr uint32_t EVE_RAM_G = 0x000000, EVE_RAM_G_SIZE = 2u << 20;
+constexpr uint32_t EVE_RAM_G = 0x000000, EVE_RAM_G_SIZE = 1u << 20;
 constexpr uint32_t EVE_RAM_DL = 0x300000, EVE_RAM_DL_SIZE = 8192;
+// The ROM font table: a pointer at 0x2FFFFC to one 148-byte metric block per font 16..31 (kept here at 0x2FF000).
+constexpr uint32_t EVE_ROM_FONTS = 0x2FF000, EVE_ROM_FONT_PTR = 0x2FFFFC;
 constexpr uint32_t EVE_RAM_CMD = 0x308000, EVE_RAM_CMD_SIZE = 4096;
 
 // Graphics context (FT81x defaults; VERTEX_FORMAT default is 4 = 1/16 px).
@@ -49,7 +49,8 @@ public:
     void memRead(uint32_t addr, uint8_t* p, uint32_t n);
     void fontWrite(uint32_t addr, const uint8_t* p, uint32_t n);   // bytes 144..147 := LE32(addr+148)
     void getImgProps(uint32_t& end, uint32_t& w, uint32_t& h);     // 3 LE32 at regCmdWrite-12..-4 in the ring
-    bool takeFrame();                                   // true once after each CMD_SWAP
+    void swapList(uint32_t bytes);                      // shows the list written so far; writes then go to the other one
+    bool takeFrame();                                   // true once after each swap
     bool collectingImage() const { return collectingJpeg; }
     std::chrono::steady_clock::time_point lastSwap() const { return lastSwapTime; }
     uint64_t lastSwapSim() const { return lastSwapSimUs; }
@@ -76,11 +77,14 @@ private:
     void dumpCmd(uint32_t id, uint32_t used, const char* extra);
 
     Canvas& canvas;
-    std::vector<uint8_t> ramG, ramDl, ramCmd;
+    bool romRead(uint32_t addr, uint8_t* p, uint32_t n);
+
+    std::vector<uint8_t> ramG, ramCmd;
+    std::vector<uint8_t> ramDl[2];                      // the chip's two lists: one on screen, [back] being written
+    int back = 0;
     uint32_t cmdRead = 0, cmdWrite = 0, dlLen = 0, burstBase = 0, burstLen = 0;
     BitmapDesc handles[32]{};                           // persists across DLSTART (fonts set once at boot)
     FontDesc fonts[32]{};                               // metric blocks from CMD_SETFONT2
-    int romFont[3] = { -1, -1, -1 };                    // resolved substitutes for ROM fonts 27..29
     double M[6] = { 1, 0, 0, 0, 1, 0 };                 // coprocessor matrix, bitmap -> screen, [a b c; d e f]
     uint32_t numberBase = 10;
     std::vector<uint32_t> displayed;

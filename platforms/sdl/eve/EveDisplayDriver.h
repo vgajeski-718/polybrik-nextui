@@ -35,14 +35,15 @@ class EveDisplayDriver final : public DisplayDriver
     uint8_t sendString(const char* string, uint32_t length) override { return emu.burstString(string, length); }
     void writeDataToCMD(const uint8_t* imgData, uint32_t totalDataSize) override;
 
-    // Dead video path, stubbed as DisplayDriverImpl.cpp:138-218 behaves with no stream.
-    void initStreamDma(uint16_t, uint16_t, uint16_t, uint8_t*, uint32_t) override { streamInitialized = true; }
-    bool updateStreamDma(bool lastFrame) override { return !streamInitialized; }
-    void stopStreamDma() override { streamInitialized = false; }
+    // The firmware composes its frames itself and writes them to the list the chip does not show. The swap is
+    // drawn at once and reported pending for one panel frame, which paces the firmware to 60 Hz.
+    void writeDisplayList(uint32_t offset, const uint32_t* words, uint32_t count) override { emu.memWrite(EVE_RAM_DL + offset, (const uint8_t*)words, count * 4); }
+    void swapDisplayList() override { emu.swapList(EVE_RAM_DL_SIZE); }
+    bool isDisplayListSwapPending() override { return !frameDone(); }
 
   private:
+    bool frameDone() const;
     EveEmu& emu;
     int brightnessValue = 128;
     bool power = true;
-    bool streamInitialized = false;
 };

@@ -17,9 +17,7 @@ struct FontDesc {
 // Parses the 148-byte block at `block` (little-endian 32-bit fields).
 FontDesc parseMetricBlock(const uint8_t* block);
 
-// ROM fonts 27, 28, 29 have no glyph data in the emulator.
-// shortcut: ROM fonts 27-29 reuse the nearest uploaded Liberation handle, replace with
-// build-time glyph sets if the no-SD or battery screens look wrong.
-// Returns the valid handle in fonts[1..31] whose height is nearest to the ROM font's
-// nominal size (19, 22, 26 px), or -1 when no font has been uploaded yet.
+// The chip's ROM fonts 16..31 have no glyph data in the emulator.
+// shortcut: they reuse the uploaded font nearest in height; replace with build-time glyph sets if the no-SD or
+// battery screens look wrong. Returns that font's handle, or -1 when no font has been uploaded yet.
 int romFontSubstitute(const FontDesc fonts[32], int romFont);

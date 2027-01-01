@@ -9,7 +9,8 @@
 // so the ModuleBase pointer the interface holds is the object's own address.
 class cPatternEditor; class cSongEditor; class cPerformanceMode; class cInstrumentEditor;
 class cSamplePlayback; class cSampleEditor; class cSampleRecorder; class cSampleImporter;
-class cProjectEditor; class cConfigEditor; class cMasterParams; class cImageViewer;
+class cProjectEditor; class cConfigEditor; class cMasterParams;
+class cInfoViewer; class cGlobalFileBrowser; class cFileManagerModule;
 extern cPatternEditor patternEditor;
 extern cSongEditor songEditor;
 extern cPerformanceMode performanceMode;
@@ -21,7 +22,9 @@ extern cSampleImporter sampleImporter;
 extern cProjectEditor projectEditor;
 extern cConfigEditor configEditor;
 extern cMasterParams masterParams;
-extern cImageViewer imageViewer;
+extern cInfoViewer infoViewer;
+extern cGlobalFileBrowser globalFileBrowser;
+extern cFileManagerModule fileManagerModule;
 
 const char* currentPageId()
 {
@@ -38,7 +41,9 @@ const char* currentPageId()
     if (m == &projectEditor) return "file";
     if (m == &configEditor) return "config";
     if (m == &masterParams) return "master";
-    if (m == &imageViewer) return "image";
+    if (m == &infoViewer) return "viewer";
+    if (m == &globalFileBrowser) return "browser";
+    if (m == &fileManagerModule) return "file_manager";
     return "";
 }
 

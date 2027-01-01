@@ -12,7 +12,8 @@ STAGE_ONLY=0
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 BUILD="${1:-$ROOT/build-t32app/app}"
 HOST="${2:-${BRICK_HOST:-brick}}"   # an SSH host or alias for the device
-NAME=PolyBrik
+NAME="${PAK_NAME:-PolyBrik}"   # the SD root folder has the pak's name too
+CARD="${CARD:-$ROOT/build-t32app/card}"   # plugins built by t32/plugins-build.sh
 PAK_PLATFORM="${PAK_PLATFORM:-tg5040}"
 PAK="$ROOT/build-t32app/pak/$NAME.pak"
 REMOTE="/mnt/SDCARD/Tools/$PAK_PLATFORM/$NAME.pak"
@@ -26,7 +27,14 @@ cp "$ROOT/platforms/sdl/pak/launch.sh" "$PAK/"
 "$STRIP" -o "$PAK/tracker-sdl" "$BUILD/tracker-sdl"
 chmod +x "$PAK/launch.sh" "$PAK/tracker-sdl"
 # Factory content travels inside the pak; launch.sh copies missing files to the SD root (never overwrites).
-cp -R "$ROOT/platforms/sdl/pak/content" "$PAK/content"
+mkdir -p "$PAK/content"
+cp -R "$ROOT/tracker-ce/sd-card/System" "$PAK/content/"
+cp -R "$ROOT/platforms/sdl/pak/content/Samples" "$PAK/content/"
+cp -R "$ROOT/platforms/sdl/pak/content/Patches/." "$PAK/content/System/Synths/Patches/"
+cp "$CARD"/Synths/*.psyn "$PAK/content/System/Synths/"
+cp "$CARD"/Effects/*.ptfx "$PAK/content/System/Effects/"
+cp "$ROOT/tracker-ce/synth/prebuilt/LICENSE-PROPRIETARY.txt" "$PAK/content/System/Synths/LICENSE-Polyend-plugins.txt"
+find "$PAK/content" -name .gitkeep -delete
 if command -v md5 >/dev/null 2>&1; then sums() { xargs -0 md5 -r; }; sum1() { md5 -q; }   # macOS
 else sums() { xargs -0 md5sum | sed "s/  / /"; }; sum1() { md5sum | cut -d" " -f1; }; fi   # Linux, same result
 (cd "$PAK/content" && find . -type f -print0 | LC_ALL=C sort -z | sums | sum1) > "$PAK/content.version"   # names and bytes

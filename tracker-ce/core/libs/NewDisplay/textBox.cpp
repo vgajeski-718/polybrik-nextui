@@ -88,6 +88,9 @@ void cTextBox::setData(void* data)
 //--------------------------------------------------------------------------------
 void cTextBox::update()
 {
+#ifdef PLATFORM_SDL
+    if (text == nullptr) text = (decltype(text))""; // address 0 is readable on the Tracker, not here
+#endif
     int16_t border_x = posX;
     int16_t border_y = posY;
     int16_t lines_step = font->height + value;
@@ -203,9 +206,9 @@ int16_t cTextBox::getNextLineLength()
 
     uint16_t maxTextWidth = width - 5;
 
-    constexpr uint8_t MAX_WHITE_CHARTACTERS_IN_LINE = 30;
+    constexpr uint16_t MAX_WHITE_CHARTACTERS_IN_LINE = 256;
 
-    for (uint8_t whiteCharCounter = 0; whiteCharCounter < MAX_WHITE_CHARTACTERS_IN_LINE;
+    for (uint16_t whiteCharCounter = 0; whiteCharCounter < MAX_WHITE_CHARTACTERS_IN_LINE;
          whiteCharCounter++)
     {
 

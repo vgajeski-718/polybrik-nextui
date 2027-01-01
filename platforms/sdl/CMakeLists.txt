@@ -45,7 +45,7 @@ file(GLOB_RECURSE TCE_C_SOURCES CONFIGURE_DEPENDS
 
 # core/synth/** and synth_PolySynth.cpp are FEATURE_SYNTH only (IMX); the host
 # build does not define FEATURE_SYNTH, so drop them. The T32 build (cmake/t32-armhf.cmake,
-# the 32-bit app) is `make mini`: PLATFORM_IMX + FEATURE_SYNTH, gnu++20, the synth archives.
+# the 32-bit app) is `make mini`: PLATFORM_IMX + FEATURE_SYNTH, gnu++20, the synth library from source.
 if(POLYBRIK_T32)
     set(CMAKE_CXX_STANDARD 20)   # -std=gnu++20: core/synth and the public synth headers need it
 else()
@@ -89,6 +89,7 @@ target_compile_definitions(tracker_core PUBLIC
     PLATFORM_SDL
     TRACKER_MINI
     AUDIO_PERFORMANCE_INFO_ENABLED
+    AUDIO_NULL_IS_SILENCE=1
     MEMORY_USAGE_INFO_ENABLED
     USB_MIDI
     TEENSYDUINO=142
@@ -96,8 +97,8 @@ target_compile_definitions(tracker_core PUBLIC
     LAYOUT_US_ENGLISH
     FW_EDITION_NAME="CE"
     FW_VER_MAJOR=1
-    FW_VER_MINOR=0
-    FW_VER_PATCH=0
+    FW_VER_MINOR=1
+    FW_VER_PATCH=1
     FW_VER_BETA=255
 )
 if(POLYBRIK_T32)
@@ -153,9 +154,8 @@ file(GLOB SDL_PLATFORM_SOURCES CONFIGURE_DEPENDS
 )
 list(FILTER SDL_PLATFORM_SOURCES EXCLUDE REGEX "/linkcheck\\.cpp$")
 if(POLYBRIK_T32)
-    # T32: the io/raw framebuffer presenter replaces SdlDisplayOut; fmt's format.cc is linked as an
-    # object ahead of the archives so their own newlib-built format.o (_impure_ptr, __errno) is never
-    # extracted.
+    # T32: the io/raw framebuffer presenter replaces SdlDisplayOut; fmt's format.cc is for the
+    # synth library.
     file(GLOB T32_PLATFORM_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/io/raw/*.cpp")
     list(APPEND SDL_PLATFORM_SOURCES ${T32_PLATFORM_SOURCES} "${POLYUTIL_DIR}/3rdparty/fmt/format.cc")
     # Static SDL2 and alsa-lib from platforms/sdl/t32/deps.sh.
@@ -165,10 +165,15 @@ if(POLYBRIK_T32)
         INTERFACE_INCLUDE_DIRECTORIES "${T32_DEPS}/prefix/include/SDL2"
         INTERFACE_COMPILE_DEFINITIONS "_REENTRANT"
         INTERFACE_LINK_LIBRARIES "${T32_DEPS}/prefix/lib/libasound.a;m;rt;pthread;dl")   # dl: SDL_dynapi and pthread_setname_np lookup, unused unless SDL_DYNAMIC_API is set
-    add_library(PolySynth STATIC IMPORTED)
-    set_target_properties(PolySynth PROPERTIES IMPORTED_LOCATION "${POLYSYNTH_DIR}/lib/libPolySynth.a")
-    add_library(PolyDSP STATIC IMPORTED)
-    set_target_properties(PolyDSP PROPERTIES IMPORTED_LOCATION "${POLYSYNTH_DIR}/lib/libPolyDSP.a")
+    # The synth library (synth/makefile, PRODUCT TrackerPlus). The engines are .psyn plugins on the SD card.
+    file(GLOB_RECURSE POLYSYNTH_SOURCES CONFIGURE_DEPENDS "${POLYSYNTH_DIR}/source/*.cpp" "${POLYSYNTH_DIR}/source/*.c")
+    add_library(PolySynth STATIC ${POLYSYNTH_SOURCES} "${POLYUTIL_DIR}/source/AudioCS.cpp"
+        "${POLYUTIL_DIR}/3rdparty/nanopb/pb_common.c" "${POLYUTIL_DIR}/3rdparty/nanopb/pb_decode.c" "${POLYUTIL_DIR}/3rdparty/nanopb/pb_encode.c")
+    target_include_directories(PolySynth PRIVATE "${POLYSYNTH_DIR}/include" "${POLYSYNTH_DIR}/config" "${POLYSYNTH_DIR}/source"
+        "${POLYSYNTH_DIR}" "${TCE_ROOT}/synth-plugin-sdk/include" "${POLYUTIL_DIR}/3rdparty/nanopb" "${POLYUTIL_DIR}/3rdparty" "${POLYUTIL_DIR}/include")
+    target_compile_definitions(PolySynth PRIVATE PRODUCT_TRACKER_PLUS PLATFORM_SDL NDEBUG _FILE_OFFSET_BITS=64)
+    target_compile_options(PolySynth PRIVATE -O2 -w -fno-common -ffunction-sections -fdata-sections -fsingle-precision-constant -ffast-math
+        "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstdint -include cassert -fno-rtti -fno-exceptions -Wno-psabi>")
 elseif(TG5040_SYSROOT)
     # The sysroot ships sdl2.pc but no SDL2Config.cmake: the imported target is spelled out here.
     # The device loads its own libSDL2-2.0.so.0 (same SONAME); --allow-shlib-undefined because the
@@ -196,13 +201,11 @@ target_compile_definitions(tracker-sdl PRIVATE GIT_HASH="${TRACKER_SDL_GIT_HASH}
 target_compile_options(tracker-sdl PRIVATE
     ${TCE_COMMON_FLAGS} -fno-rtti -fno-exceptions -Werror=return-type)
 if(POLYBRIK_T32)
-    # RESCAN group: the archives call back into core (registry.cpp's registerInstrumentTypes).
-    # --no-warn-mismatch: the archives are tagged M-profile; -z noexecstack: they
-    # carry no .note.GNU-stack.
+    # RESCAN group: the synth library calls back into core and the platform layer.
     target_compile_definitions(tracker-sdl PRIVATE POLYBRIK_FBDEV POLYBRIK_T32)
-    target_link_libraries(tracker-sdl PRIVATE "$<LINK_GROUP:RESCAN,tracker_core,PolySynth,PolyDSP>"
+    target_link_libraries(tracker-sdl PRIVATE "$<LINK_GROUP:RESCAN,tracker_core,PolySynth>"
         SDL2::SDL2 Threads::Threads)
-    target_link_options(tracker-sdl PRIVATE -Wl,--no-warn-mismatch -Wl,-z,noexecstack -Wl,--gc-sections)
+    target_link_options(tracker-sdl PRIVATE -Wl,-z,noexecstack -Wl,--gc-sections)
 else()
     target_link_libraries(tracker-sdl PRIVATE tracker_core SDL2::SDL2 Threads::Threads)
 endif()

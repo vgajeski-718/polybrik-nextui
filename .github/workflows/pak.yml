@@ -1,38 +1,37 @@
-# Builds PolyBrik.pak (32-bit, with the synths). Download it from the run's Artifacts.
+# Builds the 32-bit app with its synth and effect plugins, tries it under QEMU, and keeps the pak as an artifact.
 name: pak
 on:
   push:
-    branches-ignore: [tracker-ce-1.1]   # until the firmware itself is on 1.1
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  PAK_NAME: PolyBrik11
 jobs:
   pak:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: docker run --rm -v "$PWD":/src -w /src debian:bullseye sh platforms/sdl/t32/build-debian.sh
-      - name: Start the app under QEMU (no screen or sound)
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static >/dev/null
+      - name: GNU Arm Embedded 10.3-2021.10 (what Tracker CE builds its plugins with)
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static >/dev/null
-          P=build-t32app/pak/PolyBrik.pak
-          file $P/tracker-sdl; md5sum $P/tracker-sdl
-          run() {   # name, keys
-            rm -rf /tmp/sd; cp -R $P/content /tmp/sd
-            timeout 600 qemu-arm-static -cpu max $P/tracker-sdl --sd /tmp/sd --device smartpros --no-audio --no-window --sim-clock \
-              --from-ready --keys "$2" --screenshot /tmp/$1.png --screenshot-at 3000 --quit-after 3200 2>&1 | tail -n 15
-            test "${PIPESTATUS[0]}" = 0 && file /tmp/$1.png
-          }
-          run pattern 200:right
-          run synth 200:fn2,700:instr:1500,1000:up,1300:up
-          cmp -s /tmp/pattern.png /tmp/synth.png && { echo "the synth page did not open"; exit 1; }
-          echo "smoke test passed"
+          curl -fsSL --retry 3 https://developer.arm.com/-/media/Files/downloads/gnu-rm/10.3-2021.10/gcc-arm-none-eabi-10.3-2021.10-x86_64-linux.tar.bz2 -o /tmp/agt.tar.bz2
+          echo "97dbb4f019ad1650b732faffcc881689cedc14e2b7ee863d390e0a41ef16c9a3  /tmp/agt.tar.bz2" | sha256sum -c -
+          mkdir -p /tmp/agt && tar xjf /tmp/agt.tar.bz2 -C /tmp/agt --strip-components=1
+          echo "/tmp/agt/bin" >> "$GITHUB_PATH"
+      - run: sh platforms/sdl/t32/plugins-build.sh
+      - run: docker run --rm -e PAK_NAME -v "$PWD":/src -w /src debian:bullseye sh -c 'sh platforms/sdl/t32/build-debian.sh && sh platforms/sdl/t32/psyn-probe-build.sh build-probe'
+      - name: Play every synth patch
+        run: qemu-arm-static -cpu max build-probe/psyn_probe build-t32app/pak/$PAK_NAME.pak/content/System/Synths ACD FAT VAP WTFM PERC DIRT PHZ CHIP OXIDE
+      - name: Start the app under QEMU (no screen or sound)
+        run: bash platforms/sdl/t32/smoke.sh build-t32app/pak/$PAK_NAME.pak /tmp/shots
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: screenshots
-          path: /tmp/*.png
-      - run: cd build-t32app/pak && sudo tar cf "$GITHUB_WORKSPACE/PolyBrik.pak.tar" PolyBrik.pak   # tar keeps the executable bits
+          path: /tmp/shots/*.png
+      - run: cd build-t32app/pak && sudo tar cf "$GITHUB_WORKSPACE/$PAK_NAME.pak.tar" $PAK_NAME.pak   # tar keeps the executable bits
       - uses: actions/upload-artifact@v4
         with:
-          name: PolyBrik-pak
-          path: PolyBrik.pak.tar
+          name: PolyBrik11-pak
+          path: PolyBrik11.pak.tar

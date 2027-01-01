@@ -20,7 +20,8 @@ mkdir -p "$SD"
 # Factory content shipped in the pak (content/), applied once per content version:
 # - Sample packs (content/Samples/<pack>, e.g. Samples/PolyBrik Factory) belong to the app: the folder is replaced
 #   whole, so fixed or removed factory samples reach every user. Keep your own samples outside those folders.
-# - Everything else (synth patches in Patches/<ENGINE>/, where users save their own patches too, and license
+# - Synth and effect plugins, hint texts and the card version in System/ are replaced file by file.
+# - Everything else (synth patches in System/Synths/Patches/<ENGINE>/, where users save their own patches too, and license
 #   files) is copied only where the file does not exist yet: nothing is ever overwritten or deleted there.
 if [ -d "$PAK_DIR/content" ] && [ "$(cat "$SD/.factory-content" 2>/dev/null)" != "$(cat "$PAK_DIR/content.version" 2>/dev/null)" ]; then
     for d in "$PAK_DIR"/content/Samples/*/; do
@@ -31,7 +32,11 @@ if [ -d "$PAK_DIR/content" ] && [ "$(cat "$SD/.factory-content" 2>/dev/null)" !=
         cp -R "$PAK_DIR/content/$rel" "$SD/$rel"
     done
     (cd "$PAK_DIR/content" && find . -type f ! -path './Samples/*') | while IFS= read -r f; do
-        [ -e "$SD/$f" ] || { mkdir -p "$SD/$(dirname "$f")"; cp "$PAK_DIR/content/$f" "$SD/$f"; }
+        case "$f" in
+            *.psyn | *.ptfx | ./System/Text/* | ./System/*.txt) ;;   # the app's own: a new version replaces them
+            *) [ -e "$SD/$f" ] && continue ;;
+        esac
+        mkdir -p "$SD/$(dirname "$f")"; cp "$PAK_DIR/content/$f" "$SD/$f"
     done
     cp "$PAK_DIR/content.version" "$SD/.factory-content"
 fi
