@@ -109,7 +109,7 @@ endif()
 # ---- flags -------------------------------------------------------------------
 # -O2 on the Brick (cmake/tg5040-aarch64.cmake); -O1 -g on the host.
 if(CMAKE_CROSSCOMPILING)
-    set(TCE_OPT_FLAGS -O2)
+    set(TCE_OPT_FLAGS -O2 -g1) # line numbers for crash addresses; the pak has the stripped binary
 else()
     set(TCE_OPT_FLAGS -O1 -g)
 endif()
@@ -173,7 +173,7 @@ if(POLYBRIK_T32)
     target_include_directories(PolySynth PRIVATE "${POLYSYNTH_DIR}/include" "${POLYSYNTH_DIR}/config" "${POLYSYNTH_DIR}/source"
         "${POLYSYNTH_DIR}" "${TCE_ROOT}/synth-plugin-sdk/include" "${POLYUTIL_DIR}/3rdparty/nanopb" "${POLYUTIL_DIR}/3rdparty" "${POLYUTIL_DIR}/include")
     target_compile_definitions(PolySynth PRIVATE PRODUCT_TRACKER_PLUS PLATFORM_SDL NDEBUG _FILE_OFFSET_BITS=64)
-    target_compile_options(PolySynth PRIVATE -O2 -w -fno-common -ffunction-sections -fdata-sections -fsingle-precision-constant -ffast-math
+    target_compile_options(PolySynth PRIVATE -O2 -g1 -w -fno-common -ffunction-sections -fdata-sections -fsingle-precision-constant -ffast-math
         "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include cstdint -include cassert -fno-rtti -fno-exceptions -Wno-psabi>")
 elseif(TG5040_SYSROOT)
     # The sysroot ships sdl2.pc but no SDL2Config.cmake: the imported target is spelled out here.

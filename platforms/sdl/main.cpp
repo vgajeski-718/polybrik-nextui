@@ -191,6 +191,18 @@ void crashHandler(int sig, siginfo_t* si, void* ctx)
     int n = snprintf(buf, sizeof buf, "FATAL signal %d addr %p pc %08lx lr %08lx sp %08lx\n", sig, si->si_addr,
                      (unsigned long)m.arm_pc, (unsigned long)m.arm_lr, (unsigned long)m.arm_sp);
     if (write(2, buf, (size_t)n) < 0) {}
+    // The call chain, near enough: words on the stack that could be return addresses into our code.
+    extern char __executable_start, etext;
+    const uint32_t* stack = reinterpret_cast<const uint32_t*>(m.arm_sp & ~3ul);
+    n = snprintf(buf, sizeof buf, "STACK");
+    for (int i = 0, found = 0; i < 400 && found < 14 && (size_t)n < sizeof buf - 12; i++)
+        if ((stack[i] & 1) && stack[i] > (uintptr_t)&__executable_start && stack[i] < (uintptr_t)&etext)
+        {
+            n += snprintf(buf + n, sizeof buf - n, " %08lx", (unsigned long)stack[i]);
+            found++;
+        }
+    buf[n++] = '\n';
+    if (write(2, buf, (size_t)n) < 0) {}
     signal(sig, SIG_DFL);
     raise(sig);
 }

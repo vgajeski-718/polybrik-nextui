@@ -4,7 +4,8 @@
 set -u
 SYM="${SYM:-$(dirname "$1")/../app/tracker-sdl}"   # the unstripped binary, to name the functions of a crash
 where() {
-    grep -o 'FATAL.*' /tmp/out.txt | sed 's/.* pc \([0-9a-f]*\) lr \([0-9a-f]*\) .*/0x\1 0x\2/' | xargs -r arm-none-eabi-addr2line -Cfpe "$SYM" || true
+sed -n 's/.*FATAL.* pc \([0-9a-f]*\) .*/0x\1/p; s/^STACK//p' /tmp/out.txt | tr ' ' '\n' | sed '/./!d' |
+        xargs -r arm-none-eabi-addr2line -Cfspe "$SYM" | grep -v '^ (inl' | cut -c1-200 || true
 }
 P=$1; OUT=$2; mkdir -p "$OUT"; fails=0
 file "$P/tracker-sdl"; md5sum "$P/tracker-sdl"
