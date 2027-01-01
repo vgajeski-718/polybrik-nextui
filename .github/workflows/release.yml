@@ -1,0 +1,48 @@
+# A tag polybrik11-* publishes an already tested build: the artifact of pak.yml run BUILD_RUN, not a new build.
+name: release
+on:
+  push:
+    tags: ['polybrik11-*']
+permissions:
+  contents: write
+  actions: read
+env:
+  BUILD_RUN: 53162999785
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: PolyBrik11-pak
+          path: /tmp/in
+          run-id: ${{ env.BUILD_RUN }}
+          github-token: ${{ github.token }}
+      - name: Pack
+        run: |
+          set -eu
+          mkdir /tmp/rel; tar xf /tmp/in/PolyBrik11.pak.tar -C /tmp/rel
+          P=/tmp/rel/PolyBrik11.pak; mkdir $P/licenses
+          md5sum $P/tracker-sdl; test -x $P/tracker-sdl; test -x $P/launch.sh
+          cp licenses/* $P/licenses/
+          cp tracker-ce/LICENSE $P/licenses/Tracker-CE-LICENSE.txt
+          cp tracker-ce/NOTICE.md $P/licenses/Tracker-CE-NOTICE.md
+          cp tracker-ce/synth/prebuilt/LICENSE-PROPRIETARY.txt $P/licenses/Polyend-synth-plugins.txt
+          cp "platforms/sdl/pak/content/Samples/PolyBrik Factory/LICENSE.txt" $P/licenses/PolyBrik-Factory-samples.txt
+          cp platforms/sdl/pak/content/Patches/OpenTracker-LICENSE.txt $P/licenses/
+          (cd /tmp/rel && zip -qry PolyBrik11-pak.zip PolyBrik11.pak)
+          cp platforms/sdl/pak/tg5050/polybrik11.sh /tmp/rel/
+      - name: Try the installer's unpacking on the finished zip
+        run: |
+          set -eu
+          mkdir -p /tmp/t/bin /tmp/t/sd; cd /tmp/t
+          printf '%s\n' '#!/bin/bash' 'while [ "${1:0:1}" = - ]; do [ "$1" = -O ] && exit 0; shift 2; done; shift' 'c="$*"; bash -c "${c//\/mnt\/SDCARD//tmp/t/sd}"' > bin/ssh
+          chmod +x bin/ssh; cp /tmp/rel/PolyBrik11-pak.zip .
+          PATH=/tmp/t/bin:$PATH sh /tmp/rel/polybrik11.sh install root@test
+          diff -r /tmp/rel/PolyBrik11.pak sd/Tools/tg5050/PolyBrik11.pak && echo "installed copy is identical"
+      - name: Publish
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "PolyBrik11 1.1.1 for TrimUI Smart Pro S" \
+            --notes-file .github/release-notes.md /tmp/rel/PolyBrik11-pak.zip /tmp/rel/polybrik11.sh

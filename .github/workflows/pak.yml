@@ -2,6 +2,7 @@
 name: pak
 on:
   push:
+    branches: ['**']
   workflow_dispatch:
 permissions:
   contents: read
