@@ -7,13 +7,16 @@
 #include "PolySynth/PatchStore.h"
 #include "PolySynth/SampleStore.h"
 #include "PolySynth/Synth.h"
-#include "StdFileSystem.h"
+#include "PolySynth/FileSystem.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <dirent.h>
+#include <sys/stat.h>
 
 using namespace polysynth;
 
@@ -22,6 +25,38 @@ void disableAudioInterrupt() {}
 void enableAudioInterrupt() {}
 void _debuglog(char* m) { fprintf(stderr, "%s\n", m); }
 void _debuglog(const char* format, ...) { fprintf(stderr, "%s\n", format); }
+
+struct Files : FileSystem   // the library's StdFileSystem is compiled for its unit tests only
+{
+    explicit Files(std::string p) : prefix(std::move(p)) {}
+    std::vector<std::string_view> listFiles(const std::string& path, std::function<bool(const std::string&)> matcher, tiny_optional<int>) override
+    {
+        names.clear();
+        if (DIR* d = opendir((prefix + path).c_str()))
+        {
+            while (dirent* e = readdir(d))
+                if (e->d_name[0] != '.' && (!matcher || matcher(e->d_name))) names.emplace_back(e->d_name);
+            closedir(d);
+        }
+        std::sort(names.begin(), names.end());
+        return { names.begin(), names.end() };
+    }
+    std::optional<FileHandle> open(const std::string& path, OpenOptions o) override
+    {
+        struct stat st;
+        const std::string full = prefix + path;
+        if (o != OpenOptions::kNone || stat(full.c_str(), &st) || !S_ISREG(st.st_mode)) return std::nullopt;
+        FILE* f = fopen(full.c_str(), "rb");
+        return f ? std::optional<FileHandle>(f) : std::nullopt;
+    }
+    void close(FileHandle f) override { fclose((FILE*)f); }
+    bool write(FileHandle, std::span<const uint8_t>) override { return false; }
+    int32_t read(FileHandle f, std::span<uint8_t> b) override { return (int32_t)fread(b.data(), 1, b.size(), (FILE*)f); }
+    bool seek(FileHandle f, int offset) override { return !fseek((FILE*)f, offset, SEEK_CUR); }
+    void createFolder(const std::string&) override {}
+    std::string prefix;
+    std::vector<std::string> names;
+};
 
 struct Keys : MidiSource
 {
@@ -71,9 +106,9 @@ int main(int argc, char** argv)
     setvbuf(stdout, nullptr, _IOLBF, 0);
     const std::string root = argv[1];
     auto synth = Synth::createSynth([](size_t n) -> void* { return aligned_alloc(32, (n + 31) & ~(size_t)31); });
-    synth->addFileSystem(Synth::FileSystemId::kSynths, std::make_unique<StdFileSystem>(root + "/"));
-    synth->addFileSystem(Synth::FileSystemId::kPatches, std::make_unique<StdFileSystem>(root + "/Patches/"));
-    synth->addFileSystem(Synth::FileSystemId::kSamples, std::make_unique<StdFileSystem>(root + "/Samples/"));
+    synth->addFileSystem(Synth::FileSystemId::kSynths, std::make_unique<Files>(root + "/"));
+    synth->addFileSystem(Synth::FileSystemId::kPatches, std::make_unique<Files>(root + "/Patches/"));
+    synth->addFileSystem(Synth::FileSystemId::kSamples, std::make_unique<Files>(root + "/Samples/"));
     std::shared_ptr<SampleStore> samples = synth->createSampleStore(Synth::FileSystemId::kSamples);
     synth->initSamplePool(4 * 1024 * 1024, samples);
     auto store = synth->createPatchStore(Synth::FileSystemId::kPatches, true);
