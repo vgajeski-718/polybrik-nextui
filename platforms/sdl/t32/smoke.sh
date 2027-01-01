@@ -55,8 +55,8 @@ PLUG="$L,5000:sample_edit,6000:screen8,6300:plus10"   # the last effect in the l
 for i in {1..14}; do PLUG="$PLUG,$((6400 + 200 * i)):plus1"; done
 PLUG="$PLUG,9600:screen6"
 run plugin_effects "$PLUG" 11000 "Load Effect" "Stereo Delay"
-for i in {1..9}; do PLUG="$PLUG,$((11000 + 200 * i)):down"; done   # the ninth file
-PLUG="$PLUG,13200:screen8"
+for i in {1..10}; do PLUG="$PLUG,$((10900 + 200 * i)):down"; done   # past Presets to the ninth effect
+PLUG="$PLUG,13300:screen8"
 run plugin_params "$PLUG" 15000 "Stereo Delay" Fdbk
 run plugin_preview "$PLUG,15000:screen7" 17000 Playing
 run plugin_list "$PLUG,15000:list,15300:mod" 15800 Preset
