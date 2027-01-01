@@ -151,7 +151,6 @@ static bool sdlImportEnabled() // as importColorControl
            !hasFileExtension(SI->explorerNames[SI->selectedFile], "pti");
 }
 static bool sdlDeleteUnusedEnabled() { return sdlReady() && SI->selectedPlace == 1; }
-static bool sdlNever() { return false; }
 
 // The Preview screen key plays while held; the list has no hold, so its entry toggles.
 // shortcut: a bank preview stopped by another key leaves sdlPreviewOn set, the next run is then a stop; read the voice state if that bites
@@ -180,6 +179,17 @@ static void sdlPreviewText(char* o, size_t n) { snprintf(o, n, "%s", sdlPreviewP
 static void sdlNudgePreviewVolume(int16_t d) { SI->changePreviewVolume(d); }
 static void sdlPreviewVolumeText(char* o, size_t n) { snprintf(o, n, "%s", SI->previewVolumeText); }
 static void sdlMemoryText(char* o, size_t n) { snprintf(o, n, "%s", SI->fullMemoryFlag ? "100%" : SI->memoryUsageValue); }
+// Screen key 8: RAM or streaming, for the selected instrument or, on the card side, for the next import
+static void sdlMemoryModeText(char* o, size_t n)
+{
+    const bool instr = SI->selectedPlace == 1 && SI->selectedSlot < kSampleInstrumentsCount &&
+                       mtProject.instrument[SI->selectedSlot].isActive;
+    const bool streamed = instr ? mtProject.sampleMemory[SI->selectedSlot].isStreamed
+                                : SI->sampleLoadMode == cSampleImporter::enSampleLoadMode::kStream;
+    const bool automatic = !instr && SI->sampleLoadMode == cSampleImporter::enSampleLoadMode::kAuto;
+    snprintf(o, n, "%s", automatic ? "Auto" : streamed ? "Stream" : "RAM");
+}
+static void sdlMemoryUsage(char* o, size_t n); // below
 static void sdlTextWordUnused(char* o, size_t n) { snprintf(o, n, "unused"); }
 
 #define SDL_ACT(id, label, run, text2, enabled) { id, label, SdlActionEntry::Action, run, nullptr, text2, enabled }
@@ -193,10 +203,37 @@ static const SdlActionEntry kSampleLoaderEntries[] = {
     SDL_ACT("import", "Import", functInstrumentImport, nullptr, sdlImportEnabled),
     SDL_ACT("delete_unused", "Delete", functDeleteUnused, sdlTextWordUnused, sdlDeleteUnusedEnabled),
     { "preview_volume", "Prev Vol", SdlActionEntry::Value, nullptr, sdlNudgePreviewVolume, sdlPreviewVolumeText, sdlReady },
-    SDL_ACT("memory", "Memory", nullptr, sdlMemoryText, sdlNever), // the firmware leaves this key unbound
+    SDL_ACT("memory_mode", "Mem. mode", functMemoryModeOrToggle, sdlMemoryModeText, sdlReady),
 };
-static const SdlActionPage kSampleLoaderPages[] = { { kSampleLoaderEntries, 8 } };
-static const SdlActionListDef kSampleLoaderList = { "sample_loader", kSampleLoaderPages, 1 };
+// Add with Shift held (BrowseOrAdd): an open list keeps Shift to itself
+static bool sdlAddToEmptyEnabled()
+{
+    return sdlReady() && SI->explorerNames != nullptr && SI->selectedPlace == 0 && !sdlFolderSelected() &&
+           SI->selectionLength[listFiles] == 0;
+}
+static void sdlAddToEmpty()
+{
+    auto slot = SI->getFirstEmptyInstrumentSlot();
+    if (!slot)
+    {
+        mtPopups.show(0, "No empty instrument slots");
+        return;
+    }
+    SI->cancelSelect(listInstruments);
+    SI->selectedSlot = *slot;
+    mtProject.values.lastUsedInstrument = SI->selectedSlot;
+    SI->refreshInstrumentsList();
+    SI->handleMemoryBar();
+    functInstrumentAdd();
+}
+static void sdlTextWordEmpty(char* o, size_t n) { snprintf(o, n, "empty slot"); }
+static bool sdlNever() { return false; }
+static const SdlActionEntry kSampleLoaderEntries2[] = {
+    SDL_ACT("add_empty", "Add to", sdlAddToEmpty, sdlTextWordEmpty, sdlAddToEmptyEnabled),
+    SDL_ACT("memory", "Memory", nullptr, sdlMemoryText, sdlNever), // a read-out
+};
+static const SdlActionPage kSampleLoaderPages[] = { { kSampleLoaderEntries, 8 }, { kSampleLoaderEntries2, 2 } };
+static const SdlActionListDef kSampleLoaderList = { "sample_loader", kSampleLoaderPages, 2 };
 
 static const SdlActionEntry kSampleLoaderRenameEntries[] = {
     SDL_ACT("enter_key", "Enter", functConfirmKey, nullptr, nullptr),
@@ -218,6 +255,9 @@ static void sdlImportPreviewOff()
 static void sdlImportCancel() { sdlImportPreviewOff(); functImportCancel(); }
 static void sdlImportLoFiApply() { sdlImportPreviewOff(); functImportLoFiApply(); }
 static void sdlImportApply() { sdlImportPreviewOff(); functImportApply(); }
+static void sdlImportStream() { sdlImportPreviewOff(); functImportStreamApply(); }
+static void sdlTextWordStream(char* o, size_t n) { snprintf(o, n, "Stream"); }
+static bool sdlImportStreamEnabled() { return SI->calcImportIsEnoughMemoryStream(); }
 static void sdlImportPreviewText(char* o, size_t n) { snprintf(o, n, "%s", SI->refreshProgressCalc ? "Playing" : ""); }
 // The Start / End screen key selects the point, then the value keys move it (functImportEncoder)
 static void sdlNudgeImportStart(int16_t d)
@@ -244,8 +284,9 @@ static const SdlActionEntry kSampleLoaderImportEntries[] = {
     SDL_ACT("cancel", "Cancel", sdlImportCancel, nullptr, nullptr),
     SDL_ACT("import_lofi", "Import", sdlImportLoFiApply, sdlTextWordLoFi, sdlImportLoFiEnabled),
     SDL_ACT("import_normal", "Import", sdlImportApply, sdlTextWordNormal, sdlImportNormalEnabled),
+    SDL_ACT("import_stream", "Import", sdlImportStream, sdlTextWordStream, sdlImportStreamEnabled),
 };
-static const SdlActionPage kSampleLoaderImportPages[] = { { kSampleLoaderImportEntries, 6 } };
+static const SdlActionPage kSampleLoaderImportPages[] = { { kSampleLoaderImportEntries, 7 } };
 static const SdlActionListDef kSampleLoaderImportList = { "sample_loader_import", kSampleLoaderImportPages, 1 };
 
 #undef SDL_ACT

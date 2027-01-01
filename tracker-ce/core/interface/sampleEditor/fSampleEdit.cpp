@@ -131,8 +131,13 @@ static const SdlActionEntry kSampleEditMainEntries[] = {
     SDL_ACT("apply_now", "Apply", functApply, nullptr, sdlApplyNowEnabled),
     SDL_VAL("effect", "Effect", sdlNudgeEffect, sdlTextEffect, sdlSampleSlot),
 };
-static const SdlActionPage kSampleEditMainPages[] = { { kSampleEditMainEntries, 7 } };
-static const SdlActionListDef kSampleEditMainList = { "sample_edit", kSampleEditMainPages, 1 };
+// The firmware's More page of the main screen
+static const SdlActionEntry kSampleEditFileEntries[] = {
+    SDL_ACT("load_wav", "Load WAV", functLoadWav, nullptr, sdlSampleSlot),
+    SDL_ACT("export_wav", "Export WAV", functExportWav, nullptr, sdlHasSample),
+};
+static const SdlActionPage kSampleEditMainPages[] = { { kSampleEditMainEntries, 7 }, { kSampleEditFileEntries, 2 } };
+static const SdlActionListDef kSampleEditMainList = { "sample_edit", kSampleEditMainPages, 2 };
 
 // Parameters screen: the current effect's parameters (names copied in when the list is registered),
 // then Back, Preview, Apply. The firmware's More pages are flattened: parameters 1 to 4 sit on page 1
@@ -158,6 +163,12 @@ static void sdlSelectParam(uint8_t k)
 template <uint8_t K> static void sdlParamNudge(int16_t d) { sdlSelectParam(K); functParamsScreenEncoder(d); }
 template <uint8_t K> static void sdlParamText(char* o, size_t n) { snprintf(o, n, "%s", SE->parameterValueLabelPtr[K]); }
 #define SDL_PARAM(id, K) SDL_VAL(id, sdlParamLabels[K], sdlParamNudge<K>, sdlParamText<K>, nullptr)
+// A text or file parameter is no value: its screen key opens the keyboard or the file browser.
+template <uint8_t K> static void sdlParamOpen() { sdlSelectParam(K); functSelectParameter(K % cSampleEditor::kEffectPageParams); }
+static void (*const kSdlParamOpen[kMaxParametersInEffect])() = {
+    sdlParamOpen<0>, sdlParamOpen<1>, sdlParamOpen<2>, sdlParamOpen<3>, sdlParamOpen<4>,  sdlParamOpen<5>,
+    sdlParamOpen<6>, sdlParamOpen<7>, sdlParamOpen<8>, sdlParamOpen<9>, sdlParamOpen<10>, sdlParamOpen<11>,
+};
 static const SdlActionEntry kSampleEditParamEntries[kMaxParametersInEffect] = {
     SDL_PARAM("param_1", 0),  SDL_PARAM("param_2", 1),   SDL_PARAM("param_3", 2),   SDL_PARAM("param_4", 3),
     SDL_PARAM("param_5", 4),  SDL_PARAM("param_6", 5),   SDL_PARAM("param_7", 6),   SDL_PARAM("param_8", 7),
@@ -174,8 +185,19 @@ static const SdlActionEntry kSampleEditParamsTail[] = {
     SDL_ACT("preview", "Preview", sdlPreviewRun, nullptr, sdlCanApply),
     SDL_ACT("apply", "Apply", functSave, nullptr, sdlCanApply),
 };
+static void sdlLoadPreset() { SE->openModularPresetLoadBrowser(); }
+static void sdlSavePreset() { SE->openModularPresetSaveBrowser(); }
+static void sdlResetParams() { SE->resetModularEffectParams(); }
+static void sdlTextWordPreset(char* o, size_t n) { snprintf(o, n, "Preset"); }
+static void sdlTextWordParams(char* o, size_t n) { snprintf(o, n, "Params"); }
+static const SdlActionEntry kSampleEditPresetEntries[] = { // plugin effects only
+    SDL_ACT("load_preset", "Load", sdlLoadPreset, sdlTextWordPreset, nullptr),
+    SDL_ACT("save_preset", "Save", sdlSavePreset, sdlTextWordPreset, nullptr),
+    SDL_ACT("reset_params", "Reset", sdlResetParams, sdlTextWordParams, nullptr),
+};
+static SdlActionEntry sdlParamEntries[kMaxParametersInEffect];
 static SdlActionEntry sdlParamsPage1[cSampleEditor::kEffectPageParams + 3];
-static SdlActionPage sdlParamsPages[2];
+static SdlActionPage sdlParamsPages[3];
 static SdlActionListDef sdlParamsList = { "sample_edit_params", sdlParamsPages, 1 };
 static void sdlRegisterParamsList()
 {
@@ -184,13 +206,21 @@ static void sdlRegisterParamsList()
     for (uint8_t i = 0; i < count; i++)
     {
         snprintf(sdlParamLabels[i], sizeof(sdlParamLabels[i]), "%s", params.labelsText[i] ? params.labelsText[i] : "");
+        sdlParamEntries[i] = kSampleEditParamEntries[i];
+        const char type = params.displayType != nullptr ? params.displayType[i] : 0;
+        if (type == 't' || type == 'w' || type == 's')
+        {
+            sdlParamEntries[i].kind = SdlActionEntry::Action;
+            sdlParamEntries[i].run = kSdlParamOpen[i];
+        }
     }
     uint8_t first = count < cSampleEditor::kEffectPageParams ? count : cSampleEditor::kEffectPageParams;
-    for (uint8_t i = 0; i < first; i++) sdlParamsPage1[i] = kSampleEditParamEntries[i];
+    for (uint8_t i = 0; i < first; i++) sdlParamsPage1[i] = sdlParamEntries[i];
     for (uint8_t i = 0; i < 3; i++) sdlParamsPage1[first + i] = kSampleEditParamsTail[i];
     sdlParamsPages[0] = { sdlParamsPage1, (uint8_t)(first + 3) };
-    sdlParamsPages[1] = { kSampleEditParamEntries + first, (uint8_t)(count - first) };
+    sdlParamsPages[1] = { sdlParamEntries + first, (uint8_t)(count - first) };
     sdlParamsList.pageCount = count > first ? 2 : 1;
+    if (SE->currentEffectIdx == editorEffectModular && count > 0) sdlParamsPages[sdlParamsList.pageCount++] = { kSampleEditPresetEntries, 3 };
     sdlActionList.setList(&sdlParamsList);
 }
 static bool sdlListBlocked = false;
@@ -206,6 +236,20 @@ static void sdlUnblockList() // the write-back failed: the firmware keeps its bi
     if (SE->screenType == cSampleEditor::effectScreen) sdlRegisterParamsList();
     else sdlActionList.setList(&kSampleEditMainList);
 }
+
+// The text keyboard of a plugin's text parameter
+static void functTextParamEnter();
+static void functTextParamClear();
+static void functTextParamCancel();
+static void functTextParamConfirm();
+static const SdlActionEntry kSampleEditTextEntries[] = {
+    SDL_ACT("enter_key", "Enter", functTextParamEnter, nullptr, nullptr),
+    SDL_ACT("clear", "Clear", functTextParamClear, nullptr, nullptr),
+    SDL_ACT("cancel", "Cancel", functTextParamCancel, nullptr, nullptr),
+    SDL_ACT("confirm", "Confirm", functTextParamConfirm, nullptr, nullptr),
+};
+static const SdlActionPage kSampleEditTextPages[] = { { kSampleEditTextEntries, 4 } };
+static const SdlActionListDef kSampleEditTextList = { "sample_edit_text", kSampleEditTextPages, 1 };
 
 // One-button windows: the Playing popup (Stop) and the two too-long popups (Ok).
 static const SdlActionEntry kSampleEditPlayingEntries[] = { SDL_ACT("stop", "Stop", functStop, nullptr, nullptr) };
@@ -2822,6 +2866,9 @@ void cSampleEditor::setTextParamKeyboardFunctions()
     ip->setButtonObj(interfaceButton6, buttonPress, functTextParamCancel);
     ip->setButtonObj(interfaceButton7, buttonPress, functTextParamConfirm);
     ip->setPotObj(interfacePot0, functTextParamEncoder);
+#ifdef PLATFORM_SDL
+    sdlActionList.setList(&kSampleEditTextList);
+#endif
 }
 
 void cSampleEditor::openModularParamTextKeyboard(int paramIdx)

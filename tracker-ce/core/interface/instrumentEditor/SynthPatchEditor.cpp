@@ -82,6 +82,22 @@ static void sdlNudgeParam(int16_t d) // screen5 / screen7: select the parameter 
     IE->changeSynthPatchParam(d);
 }
 static bool sdlMacroNameRow() { return IE->paramValueMode == cInstrumentEditor::kNone && IE->isMacroSelected(); }
+static bool sdlSampleSlotRow() // as functSynthLoadSampleSlot
+{
+    return !IE->isMacroSelected() && IE->sectionParamsIds != nullptr &&
+           isEncodedSampleSlotId(IE->sectionParamsIds[IE->paramListPos]);
+}
+static int sdlSynthPart() { return mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX; }
+static bool sdlCanRandomize() { return IE->getSynth()->supportsRandomizePatch(sdlSynthPart()); }
+static void sdlRandomize() // functSynthInit with Shift held, which an open list keeps to itself
+{
+    IE->randomizeCurrentPatch();
+    IE->showSynthPatchSectionParam(true);
+    IE->showSynthPatchSectionParamValue(true);
+    IE->showSynthPatchMacroParam(true);
+    IE->showSynthPatchMacroParamValue(true);
+}
+static void sdlTextWordPatch(char* o, size_t n) { snprintf(o, n, "Patch"); }
 static void sdlEditMacroName() { IE->changeSynthMacroName(); }
 static void sdlTextParam(char* o, size_t n) // the parameter list row the cursor is on
 {
@@ -99,11 +115,13 @@ static const SdlActionEntry kSynthPatchEditEntries[] = {
     SDL_ACT("save", "Save", functSynthSave, nullptr, nullptr),
     SDL_ACT("save_as", "Save As", functSynthSaveAs, nullptr, nullptr),
     SDL_ACT("init_patch", "Init Patch", functSynthInit, nullptr, nullptr),
+    SDL_ACT("randomize", "Randomize", sdlRandomize, sdlTextWordPatch, sdlCanRandomize),
     SDL_VAL("parameter", "Parameter", sdlNudgeParam, sdlTextParam),
+    SDL_ACT("load_wav", "Load WAV", functSynthLoadSampleSlot, nullptr, sdlSampleSlotRow),
     SDL_ACT("macro_name", "Macro Name", sdlEditMacroName, nullptr, sdlMacroNameRow),
     SDL_ACT("back", "Back", functSynthBack, nullptr, nullptr),
 };
-static const SdlActionPage kSynthPatchEditPages[] = { { kSynthPatchEditEntries, 6 } };
+static const SdlActionPage kSynthPatchEditPages[] = { { kSynthPatchEditEntries, 8 } };
 static const SdlActionListDef kSynthPatchEditList = { "synth_patch_edit", kSynthPatchEditPages, 1 };
 
 static const SdlActionEntry kSynthSaveAsKeyboardEntries[] = {

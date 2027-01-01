@@ -135,6 +135,7 @@ static bool sdlNewFolderEnabled() { return !(PE->currentBrowserMode == cProjectE
 static bool sdlOpenEnabled() { return (PE->selectedPlace == 0 && sdlOnItem()) || (PE->selectedPlace == 1 && PE->recentList.length > 0); }
 
 static void sdlTextProject(char* o, size_t n) { snprintf(o, n, "Project"); }
+static void sdlTextManager(char* o, size_t n) { snprintf(o, n, "Manager"); }
 static void sdlTextSong(char* o, size_t n) { snprintf(o, n, "Song"); }
 static void sdlTextSongStems(char* o, size_t n) { snprintf(o, n, "Song Stems"); }
 static void sdlTextPattern(char* o, size_t n) { snprintf(o, n, "Pattern"); }
@@ -160,8 +161,9 @@ static const SdlActionEntry kFileEntries[] = {
     SDL_ACT("save", "Save", 3, nullptr, nullptr),
     SDL_ACT("save_as", "Save As", 4, nullptr, nullptr),
     SDL_ACT("export", "Export", 5, nullptr, nullptr),
+    SDL_ACT("file_manager", "File", 7, sdlTextManager, nullptr),
 };
-static const SdlActionPage kFilePages[] = { { kFileEntries, 6 } };
+static const SdlActionPage kFilePages[] = { { kFileEntries, 7 } };
 static const SdlActionListDef kFileList = { "file", kFilePages, 1 };
 
 static const SdlActionEntry kFileBrowserOpenEntries[] = {

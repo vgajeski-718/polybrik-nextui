@@ -101,6 +101,12 @@ template <uint8_t P> static void sdlNudgeSend(int16_t d)
 }
 static bool sdlFilterOn() { return IE->editorInstrument->filterEnable; } // functSelectParams ignores Cutoff/Resonance
 static bool sdlInEffects() { return IE->isEffectsWindow; }
+static void functEffectSavePti();
+static bool sdlHasSampleInstr() // as functEffectSavePti
+{
+    return isSampleInstrument(mtProject.values.lastUsedInstrument) && IE->editorInstrument != nullptr &&
+           IE->editorInstrument->isActive && IE->editorInstrument->sample.length != 0;
+}
 template <SdlInstrValue V> static void sdlText(char* o, size_t n) { sdlInstrValueText(V, o, n); } // gInstrEdit.cpp
 
 static uint8_t sdlEnvLoop() { return IE->editorInstrument->envelope[automationDestToEnvSlot(IE->selectedEnvelope)].loop; }
@@ -138,9 +144,10 @@ static const SdlActionEntry kInstrParamsPage2[] = {
     SDL_VAL("reverb_send", "Reverb Snd", sdlNudgeSend<2>, sdlText<kSdlReverbSend>, nullptr),
     SDL_VAL("delay_send", "Delay Send", sdlNudgeSend<3>, sdlText<kSdlDelaySend>, nullptr),
     SDL_ACT("midi_mapping", "MIDI Map", functOpenInstrumentSynthesizer, nullptr, nullptr),
+    SDL_ACT("save_pti", "Save .pti", functEffectSavePti, nullptr, sdlHasSampleInstr),
     SDL_ACT("effects_back", "Back", functEffectBack, nullptr, sdlInEffects),
 };
-static const SdlActionPage kInstrParamsPages[] = { { kInstrParamsPage1, 7 }, { kInstrParamsPage2, 6 } };
+static const SdlActionPage kInstrParamsPages[] = { { kInstrParamsPage1, 7 }, { kInstrParamsPage2, 7 } };
 static const SdlActionListDef kInstrParamsList = { "instr_params", kInstrParamsPages, 2 };
 
 // Env ids name the Envelope type's parameter in that place; the label follows the type.
