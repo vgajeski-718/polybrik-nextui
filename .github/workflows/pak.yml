@@ -11,6 +11,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker run --rm -v "$PWD":/src -w /src debian:bullseye sh platforms/sdl/t32/build-debian.sh
+      - name: Start the app under QEMU (no screen or sound)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static >/dev/null
+          P=build-t32app/pak/PolyBrik.pak
+          file $P/tracker-sdl; md5sum $P/tracker-sdl
+          run() {   # name, keys
+            rm -rf /tmp/sd; cp -R $P/content /tmp/sd
+            timeout 600 qemu-arm-static -cpu max $P/tracker-sdl --sd /tmp/sd --device smartpros --no-audio --no-window --sim-clock \
+              --from-ready --keys "$2" --screenshot /tmp/$1.png --screenshot-at 3000 --quit-after 3200 2>&1 | tail -n 15
+            test "${PIPESTATUS[0]}" = 0 && file /tmp/$1.png
+          }
+          run pattern 200:right
+          run synth 200:fn2,700:instr:1500,1000:up,1300:up
+          cmp -s /tmp/pattern.png /tmp/synth.png && { echo "the synth page did not open"; exit 1; }
+          echo "smoke test passed"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: /tmp/*.png
       - run: cd build-t32app/pak && sudo tar cf "$GITHUB_WORKSPACE/PolyBrik.pak.tar" PolyBrik.pak   # tar keeps the executable bits
       - uses: actions/upload-artifact@v4
         with:
