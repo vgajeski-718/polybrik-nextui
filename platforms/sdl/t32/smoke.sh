@@ -2,9 +2,9 @@
 # Runs a staged 32-bit pak under qemu-arm, headless on the simulated clock, through its main pages and a synth.
 #   platforms/sdl/t32/smoke.sh PAK_DIR SCREENSHOT_DIR
 set -u
-SYM="${SYM:-$(dirname "$1")/../tracker-sdl}"   # the unstripped binary, to name the functions of a crash
+SYM="${SYM:-$(dirname "$1")/../app/tracker-sdl}"   # the unstripped binary, to name the functions of a crash
 where() {
-    grep -o 'FATAL.*' /tmp/out.txt | sed 's/.* pc \([0-9a-f]*\) lr \([0-9a-f]*\) .*/0x\1 0x\2/' | xargs -r llvm-symbolizer --obj="$SYM" || true
+    grep -o 'FATAL.*' /tmp/out.txt | sed 's/.* pc \([0-9a-f]*\) lr \([0-9a-f]*\) .*/0x\1 0x\2/' | xargs -r arm-none-eabi-addr2line -Cfpe "$SYM" || true
 }
 P=$1; OUT=$2; mkdir -p "$OUT"; fails=0
 file "$P/tracker-sdl"; md5sum "$P/tracker-sdl"
