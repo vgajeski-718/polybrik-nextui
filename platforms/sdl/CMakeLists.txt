@@ -47,6 +47,7 @@ file(GLOB_RECURSE TCE_C_SOURCES CONFIGURE_DEPENDS
 # build does not define FEATURE_SYNTH, so drop them. The T32 build (cmake/t32-armhf.cmake,
 # the 32-bit app) is `make mini`: PLATFORM_IMX + FEATURE_SYNTH, gnu++20, the synth library from source.
 if(POLYBRIK_T32)
+    add_compile_definitions(_FILE_OFFSET_BITS=64) # without it a 64-bit inode or directory offset ends readdir early
     set(CMAKE_CXX_STANDARD 20)   # -std=gnu++20: core/synth and the public synth headers need it
 else()
     list(FILTER TCE_CPP_SOURCES EXCLUDE REGEX "/core/synth/")

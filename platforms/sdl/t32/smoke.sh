@@ -24,19 +24,19 @@ run pattern 200:right 1000
 run instrument "$M,800:$R" 3000
 S=200:fn2,700:instr:1500,1000:up,1300:up   # the last synth instrument
 run synth "$S" 3000
-run synth_page "$S,2600:params" 4000 OXIDE ACD Model
-run synth_oxide "$S,2600:params,3600:screen1,3900:plus10,4200:plus10" 6000 OXIDE
-run synth_patches "$S,2600:params,3600:screen7" 6000 "Load Patch"
-run synth_edit "$S,2600:params,3600:screen8" 6000 Save Init
+run synth_page "$S,2600:screen1" 4000 Model
+run synth_oxide "$S,3600:screen1,3900:plus10,4200:plus10" 6000 OXIDE
+run synth_patches "$S,3600:screen7" 6000 "Load Patch"
+run synth_edit "$S,3600:screen8" 6000 Save Init
 run playback "$M,800:$R,1100:$R" 3000
 run master "$M,800:$R,1100:$R,1400:$R" 3000
 run song "$M,800:$D" 3000
 run loader "$M,800:$D,1100:$R" 3000
 L=200:sample_load,1000:enter,1500:down,2000:enter,2600:down,3000:enter,3600:down,4000:enter   # a factory loop into slot 1
 run load_sample "$L" 5500 1.break_beat
-run effects "$L,5000:sample_edit,6000:up,6300:up" 7500 "Sample Editor"
-run effect_params "$L,5000:sample_edit,6000:up,6300:up,6600:screen6" 9000 Back Preview
-run effect_preview "$L,5000:sample_edit,6000:up,6300:up,6600:screen6,7600:screen7" 14000
+run effects "$L,5000:sample_edit,6000:screen8,6300:plus10,6600:plus10" 7500 "Sample Editor"
+run effect_params "$L,5000:sample_edit,6000:screen8,6300:plus10,6600:plus10,6900:screen6" 9000 Back Preview
+run effect_preview "$L,5000:sample_edit,6000:screen8,6300:plus10,6600:plus10,6900:screen6,9000:screen7" 14000
 run file_manager "$M,800:$D,1100:$R,1400:$R,2400:screen8" 4000 "File Manager" /System
 run file "$M,800:$D,1100:$R,1400:$R" 3000
 run config "$M,800:$D,1100:$R,1400:$R,1700:$R" 3000
