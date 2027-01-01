@@ -131,6 +131,9 @@ int main(int argc, char** argv)
     auto synth = Synth::createSynth([](size_t n) -> void* { return aligned_alloc(32, (n + 31) & ~(size_t)31); });
     step("load plugins");
     synth->addFileSystem(Synth::FileSystemId::kSynths, std::make_unique<Files>(root + "/"));
+    Files look(root + "/");
+    printf("%zu .psyn files, %zu instrument types\n", look.listFiles("", [](const std::string& n) { return n.size() > 5 && !n.compare(n.size() - 5, 5, ".psyn"); }, std::nullopt).size(),
+           synth->getInstrumentTypeIds().size());
     step("patch and sample folders");
     synth->addFileSystem(Synth::FileSystemId::kPatches, std::make_unique<Files>(root + "/Patches/"));
     synth->addFileSystem(Synth::FileSystemId::kSamples, std::make_unique<Files>(root + "/Samples/"));

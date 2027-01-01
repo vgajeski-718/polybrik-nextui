@@ -8,7 +8,7 @@ INC="-I$T/synth/include -I$T/synth/config -I$T/synth/source -I$T/synth -I$T/synt
 # As cmake/t32-armhf.cmake, plus the library's own floating point flags (synth/makefile).
 ARCH="-march=armv8-a -mthumb -mfloat-abi=hard -mfpu=fp-armv8 -mfp16-format=ieee -fshort-enums"
 OPT="-O2 -fsingle-precision-constant -ffast-math -ffunction-sections -fdata-sections -w"
-DEF="-DPRODUCT_TRACKER_PLUS -DPLATFORM_SDL -DNDEBUG"
+DEF="-D_FILE_OFFSET_BITS=64 -DPRODUCT_TRACKER_PLUS -DPLATFORM_SDL -DNDEBUG"
 CXX="${P}g++ -std=gnu++20 -fno-exceptions -fno-rtti -include cstdint -include cassert -Wno-psabi $ARCH $OPT $DEF $INC"
 CC="${P}gcc -std=gnu11 $ARCH $OPT $DEF $INC"
 cd "$T"
