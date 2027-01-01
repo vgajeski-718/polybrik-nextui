@@ -213,7 +213,7 @@ static const JoySource kSmartProSSources[] = {
 const BrickDevice kBrickDevices[] = {
     { "brick", kBrickSources, sizeof(kBrickSources) / sizeof(kBrickSources[0]) },
     { "brickpro", kBrickProSources, sizeof(kBrickProSources) / sizeof(kBrickProSources[0]) },
-    { "smartpros", kSmartProSSources, sizeof(kSmartProSSources) / sizeof(kSmartProSSources[0]) },
+    { "smartpros", kSmartProSSources, sizeof(kSmartProSSources) / sizeof(kSmartProSSources[0]), true },
 };
 const size_t kBrickDeviceCount = sizeof(kBrickDevices) / sizeof(kBrickDevices[0]);
 
@@ -233,6 +233,17 @@ const BrickDevice* brickDevice(const char* name)
         if (!strcmp(kBrickDevices[i].name, name))
             return &kBrickDevices[i];
     return nullptr;
+}
+
+const char* deviceInput(const BrickDevice& dev, const char* input)
+{
+    if (!dev.menuOnSelect) return input;
+    return !strcmp(input, "menu") ? "select" : !strcmp(input, "select") ? "menu" : input;
+}
+
+const BrickBinding& deviceBinding(const BrickDevice& dev, const BrickBinding& physical)
+{
+    return *brickBinding(deviceInput(dev, physical.input));
 }
 
 const JoySource* joySource(const BrickDevice& dev, const char* input)

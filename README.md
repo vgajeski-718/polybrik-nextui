@@ -249,6 +249,8 @@ PolyBrik reads two optional empty files in the `PolyBrik` folder at start:
 
 ## Brick and Brick Pro
 
+**Smart Pro S:** it has no L4 / R4, so **L3** (left stick click) is this manual's L4 and **R3** (right stick click) is R4. **Menu and Select are swapped**: hold **Select** for the page grid, and press **Menu** to record. Quitting is still **Select + Start**. The sticks work as on the Brick Pro.
+
 PolyBrik detects the device from NextUI and adapts.
 
 | | TrimUI Brick | TrimUI Brick Pro |

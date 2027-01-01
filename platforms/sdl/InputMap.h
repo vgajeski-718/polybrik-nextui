@@ -52,6 +52,9 @@ struct BrickDevice
     const char* name; // "brick", "brickpro" or "smartpros", as the DEVICE environment variable
     const JoySource* sources;
     size_t count;
+    // Menu and Select trade jobs: Select (next to Start) is the firmware's Menu, and Menu records. For devices
+    // where Menu sits under the thumb that works the D-pad, which Menu needs held.
+    bool menuOnSelect = false;
 };
 
 namespace InputMap
@@ -79,6 +82,10 @@ const BrickBinding* brickBinding(const char* input, size_t len);
 const BrickBinding* brickBinding(const char* input);
 const BrickDevice* brickDevice(const char* name);
 // Source of a physical id on a device, nullptr when the device lacks it (l3/r3 on "brick").
+// The binding row a device uses for a physical input: the input's own, except Menu / Select when they trade jobs.
+const BrickBinding& deviceBinding(const BrickDevice& dev, const BrickBinding& physical);
+// The physical input that does the job of `input` in the table above ("menu" -> "select" when they trade).
+const char* deviceInput(const BrickDevice& dev, const char* input);
 const JoySource* joySource(const BrickDevice& dev, const char* input);
 
 extern const MiniKey kMiniKeys[];

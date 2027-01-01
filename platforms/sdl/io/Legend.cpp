@@ -88,6 +88,12 @@ const char* Legend::chord(const char* modifier, const char* input)
     return nullptr;
 }
 
+const char* Legend::job(const char* input) const
+{
+    if (!menuOnSelect) return input;
+    return !strcmp(input, "menu") ? "select" : !strcmp(input, "select") ? "menu" : input;
+}
+
 Clip Legend::shoulderRect(int k) { return Clip{ k * (W / 4) + kGap / 2, kRowY[0], W / 4 - kGap, kCellH }; }
 
 bool Legend::keyRect(const char* input, Clip& out, int count)
@@ -115,7 +121,7 @@ void Legend::draw(EveEmu& emu, const char* const shoulders[4], const char* const
     cv.clear(0);
     if (!emu.font(kFont).valid) return;     // fonts arrive with the firmware's first frames
     const char* held[33];
-    for (int i = 0; i < heldCount; i++) held[i] = heldIn[i];
+    for (int i = 0; i < heldCount; i++) held[i] = job(heldIn[i]);
     if (modHeld) held[heldCount++] = InputMap::kModInput;
     Paint box{ kBox, 255, BF_ONE, BF_ZERO, Clip{ 0, 0, W, H } };
     auto cell = [&](const Clip& r, uint32_t bg, const char* label, uint32_t labelCol, const char* name, uint32_t nameCol, int nameFont) {
@@ -131,8 +137,8 @@ void Legend::draw(EveEmu& emu, const char* const shoulders[4], const char* const
     const bool plain = keyCount < kKeyCount;
     auto keyCell = [&](const Clip& r, const Cell& k, const char* base, int nameFont) {
         const char* label = !plain ? k.label : !strcmp(k.input, "f1") ? "L3" : !strcmp(k.input, "f2") ? "R3" : k.label;
-        if (mod && !strcmp(mod->input, k.input)) return cell(r, kHeldOn, label, 0, base, 0, nameFont);
-        const char* c = mod ? chord(mod->id, k.input) : nullptr;
+        if (mod && !strcmp(mod->input, job(k.input))) return cell(r, kHeldOn, label, 0, base, 0, nameFont);
+        const char* c = mod ? chord(mod->id, job(k.input)) : nullptr;
         cell(r, kBox, label, kLabel, c ? c : base, c ? kChordName : kName, nameFont);
     };
 
@@ -151,7 +157,11 @@ void Legend::draw(EveEmu& emu, const char* const shoulders[4], const char* const
     char line[256];
     const char* title = pageTitle(pageId);
     const char* hint = listVisible ? kListHint : mod ? mod->hint : kIdleHint;
-    snprintf(line, sizeof(line), "%s%s   %s", title, title[0] ? " page" : "", hint);
+    const char* menu = menuOnSelect ? strstr(hint, "Menu") : nullptr;   // the hints name the key that is Menu
+    if (menu)
+        snprintf(line, sizeof(line), "%s%s   %.*sSelect%s", title, title[0] ? " page" : "", (int)(menu - hint), hint, menu + 4);
+    else
+        snprintf(line, sizeof(line), "%s%s   %s", title, title[0] ? " page" : "", hint);
     if (plain)   // the hints name the under-screen buttons as the Pro prints them
         for (char* p = line; p[0] && p[1]; p++)
             if ((p[0] == 'L' || p[0] == 'R') && p[1] == '4') p[1] = '3';

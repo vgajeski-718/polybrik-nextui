@@ -441,6 +441,41 @@ int main()
         g_log.clear();
     }
 
+    // --- Smart Pro S: Menu and Select trade jobs, the power chord stays Select + Start
+    {
+        SdlInput in(buttons, platform);
+        bool ok = in.setDevice("smartpros");
+        assert(ok);
+        g_log.clear();
+        in.onPhysical("menu", true, 0); in.onPhysical("menu", false, 10);   // Menu records, at once
+        assert(g_log == P("rec") + R("rec"));
+        g_log.clear();
+        in.onPhysical("select", true, 1000);                                 // Select is Menu, after the chord delay
+        in.pump(1100);
+        assert(g_log.empty());
+        in.pump(1150);
+        assert(g_log == P("menu"));
+        in.onPhysical("select", false, 1300);
+        assert(g_log == P("menu") + R("menu"));
+        g_log.clear();
+        in.onPhysical("select", true, 2000); in.onPhysical("dpad_right", true, 2050);   // quick D-pad: Menu goes first
+        assert(g_log == P("menu") + P("right"));
+        in.onPhysical("dpad_right", false, 2100); in.onPhysical("select", false, 2120);
+        assert(g_log == P("menu") + P("right") + R("right") + R("menu"));
+        g_log.clear();
+        in.onPhysical("f1", true, 3000); g_log.clear();                       // L3 + Select: scale; L3 + Menu: still Rec
+        in.onPhysical("select", true, 3010); in.onPhysical("select", false, 3050);
+        assert(g_log.empty() && in.takeScaleToggle());
+        in.onPhysical("menu", true, 3100); in.onPhysical("menu", false, 3150);
+        assert(g_log == P("rec") + R("rec") && !in.takeScaleToggle());
+        in.onPhysical("f1", false, 3200); g_log.clear();
+        in.onPhysical("select", true, 4000); in.onPhysical("start", true, 4050);   // quit chord: neither reaches the firmware
+        in.pump(4300);
+        assert(g_log.empty());
+        in.onPhysical("start", false, 4400); in.onPhysical("select", false, 4410);
+        assert(g_log.empty());
+    }
+
     // --- the SDL joystick path, through a virtual joystick laid out like the Pro
     r = SDL_InitSubSystem(SDL_INIT_JOYSTICK);
     assert(r == 0);

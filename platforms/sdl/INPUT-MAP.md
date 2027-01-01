@@ -59,5 +59,7 @@ Both devices have two buttons under the screen: printed L4 / R4 on the Brick Pro
 
 **Smart Pro S** (`smartpros`, NextUI `tg5050`): the same raw numbers as the plain Brick, read on the device, but b9 / b10 are the stick clicks and there are no L4 / R4. So L3 (left stick click) is the mod key and R3 (right stick click) the action list, and wherever this page says L4 / R4, press L3 / R3. The left stick is the column keys and the right stick the jog wheel, as on the Pro. The Pro's R3 preview is on L3 + R1.
 
+Menu and Select trade jobs there (`BrickDevice::menuOnSelect`): the Menu button sits under the left thumb, which the page grid needs for the D-pad. Select is Menu (L3 + Select is the screen scale) and Menu is Rec. The power chord stays Select + Start on the buttons themselves. Select therefore reaches the firmware 150 ms late, or as soon as another button follows it. The legend strip names each button for what it does.
+
 ## Ideas (post-MVP)
 - Haptic ticks on the jog wheel, Pro only. Not checked: whether the Brick's haptics setting drives a motor reachable from a pak; needs its own device probe.

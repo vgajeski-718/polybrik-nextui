@@ -54,6 +54,9 @@ public:
     // false on the plain Brick: no L3 / R3 cells, the other ten share the row
     void setStickKeys(bool on) { keyCount = on ? kKeyCount : kKeyCount - 2; }
     int keyCells() const { return keyCount; }
+    // BrickDevice::menuOnSelect: the Menu chords and hints go with the Select cell. The rows passed to
+    // render() carry the names, so they must be the device's own (InputMap::deviceBinding).
+    void setMenuOnSelect(bool on) { menuOnSelect = on; }
     // A held modifier and the names it gives the other keys.
     struct Modifier { const char* id; const char* input; const char* hint; };
     struct Chord { const char* modifier; const char* input; const char* name; };
@@ -72,6 +75,8 @@ public:
 
 private:
     int keyCount = kKeyCount;
+    bool menuOnSelect = false;
+    const char* job(const char* input) const;   // the input whose job this one does, as kModifiers / kChords name it
     template <class Row>
     static const char* base(const Row* rows, size_t count, const char* input)
     {

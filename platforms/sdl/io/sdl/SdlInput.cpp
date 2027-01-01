@@ -25,7 +25,7 @@ void SdlInput::deliver(size_t row, bool down)
     physDueMs[row] = 0;
     if (down)
     {
-        const char* target = InputMap::kBrickBindings[row].target(modDown);
+        const char* target = InputMap::deviceBinding(*device, InputMap::kBrickBindings[row]).target(modDown);
         if (!strcmp(target, InputMap::kScaleId))
         {
             scaleToggle = true;   // platform action, nothing reaches the firmware
@@ -91,6 +91,9 @@ void SdlInput::onPhysical(const char* input, bool down, uint32_t nowMs)
     if (physDown[row] == down)
         return;
     physDown[row] = down;
+    // Select as Menu: a D-pad press right behind it must find Menu already held, not wait out the chord delay.
+    if (down && device->menuOnSelect && row != selRow && row != staRow && physDueMs[selRow])
+        deliver(selRow, true);
 
     if (!strcmp(b->input, InputMap::kModInput))
     {

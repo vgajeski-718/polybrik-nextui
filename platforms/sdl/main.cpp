@@ -290,9 +290,15 @@ int main(int argc, char** argv)
     std::vector<BrickBinding> legendRows;
     for (size_t i = 0; i < InputMap::kBrickBindingCount; i++)
         if (InputMap::joySource(input.currentDevice(), InputMap::kBrickBindings[i].input))
+        {
             legendRows.push_back(InputMap::kBrickBindings[i]);
+            const BrickBinding& b = InputMap::deviceBinding(input.currentDevice(), InputMap::kBrickBindings[i]);
+            legendRows.back().base = b.base;   // what this device's key does, under its own name
+            legendRows.back().mod = b.mod;
+        }
     Legend legend;
     legend.setStickKeys(InputMap::joySource(input.currentDevice(), "l3") != nullptr);   // no L3 / R3 cells on the plain Brick
+    legend.setMenuOnSelect(input.currentDevice().menuOnSelect);
     const bool showLegend = !opt.noLegend;
     bool lastMod = false, lastList = false;
     const char* lastPage = "";
