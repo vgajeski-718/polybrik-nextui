@@ -37,7 +37,7 @@ run synth_page "$S,2600:screen1" 4000 Model
 OX="$S,2600:screen1,2900:screen1,3200:screen1,3500:screen1"   # ACD, CHIP, DIRT, FAT, OXIDE
 run synth_oxide "$OX" 5000 "Synth 2 (OXIDE)"
 OXP="$OX,4200:screen7,5200:down,5600:screen8"   # its first factory patch
-run oxide_patches "$OX,4200:screen7" 5400 "Load Patch - Synth 2 (OXIDE)" .patch
+run oxide_patches "$OX,4200:screen7" 5400 "Load Patch - Synth 2 (OXI" .patch
 run oxide_edit "$OXP,6600:screen8" 8000 "Edit Patch" OXIDE
 AUDIO=1 run oxide_sound "$OXP,7000:enter:2500" 9000 OXIDE
 run synth_patches "$S,3600:screen7" 6000 "Load Patch"
@@ -52,13 +52,15 @@ run effects "$L,5000:sample_edit,6000:screen8,6300:plus10,6600:plus10" 7500 "Sam
 run effect_params "$L,5000:sample_edit,6000:screen8,6300:plus10,6600:plus10,6900:screen6" 9000 Back Preview
 run effect_preview "$L,5000:sample_edit,6000:screen8,6300:plus10,6600:plus10,6900:screen6,9000:screen7" 14000
 PLUG="$L,5000:sample_edit,6000:screen8,6300:plus10"   # the last effect in the list loads a .ptfx plugin
-for i in 1 2 3 4 5 6 7 8; do PLUG="$PLUG,$((6400 + 200 * i)):plus1"; done
-run plugin_effects "$PLUG,8500:screen6" 10000 "Load Effect"
-PLUG="$PLUG,8500:screen6"; for i in 1 2 3 4 5 6 7 8 9; do PLUG="$PLUG,$((9300 + 200 * i)):down"; done
-run plugin_params "$PLUG,11800:screen8" 13500 "Stereo Delay" Fdbk
-run plugin_preview "$PLUG,11800:screen8,13500:screen7" 15500 Playing
-run plugin_list "$PLUG,11800:screen8,13500:list,13800:mod" 14300 Preset
-AUDIO=1 run plugin_sound "$PLUG,11800:screen8,13500:screen7" 17000 "Stereo Delay"
+for i in {1..14}; do PLUG="$PLUG,$((6400 + 200 * i)):plus1"; done
+PLUG="$PLUG,9600:screen6"
+run plugin_effects "$PLUG" 11000 "Load Effect" "Stereo Delay"
+for i in {1..9}; do PLUG="$PLUG,$((11000 + 200 * i)):down"; done   # the ninth file
+PLUG="$PLUG,13200:screen8"
+run plugin_params "$PLUG" 15000 "Stereo Delay" Fdbk
+run plugin_preview "$PLUG,15000:screen7" 17000 Playing
+run plugin_list "$PLUG,15000:list,15300:mod" 15800 Preset
+AUDIO=1 run plugin_sound "$PLUG,15000:screen7" 18500 "Stereo Delay"
 run file_manager "$M,800:$D,1100:$R,1400:$R,2400:screen8" 4000 "File Manager" /System
 run file "$M,800:$D,1100:$R,1400:$R" 3000
 run config "$M,800:$D,1100:$R,1400:$R,1700:$R" 3000
