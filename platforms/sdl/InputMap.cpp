@@ -210,10 +210,38 @@ static const JoySource kSmartProSSources[] = {
     { "wheel_x", JoyKind::Wheel, 3, 0 },
     { "wheel_y", JoyKind::Wheel, 4, 0 },
 };
+// Smart Pro S under KNULLI: its input driver reports L2 / R2 as buttons 6 and 7, which moves the later buttons up by
+// two, and has no trigger axes, which moves the right stick down to axes 2 and 3 (evdev capability bits, Scarab 20260511).
+static const JoySource kSmartProSKnulliSources[] = {
+    { "dpad_up", JoyKind::Hat, 0, SDL_HAT_UP },
+    { "dpad_down", JoyKind::Hat, 0, SDL_HAT_DOWN },
+    { "dpad_left", JoyKind::Hat, 0, SDL_HAT_LEFT },
+    { "dpad_right", JoyKind::Hat, 0, SDL_HAT_RIGHT },
+    { "south", JoyKind::Button, 0, 0 },
+    { "east", JoyKind::Button, 1, 0 },
+    { "west", JoyKind::Button, 2, 0 },
+    { "north", JoyKind::Button, 3, 0 },
+    { "l1", JoyKind::Button, 4, 0 },
+    { "r1", JoyKind::Button, 5, 0 },
+    { "l2", JoyKind::Button, 6, 0 },
+    { "r2", JoyKind::Button, 7, 0 },
+    { "select", JoyKind::Button, 8, 0 },
+    { "start", JoyKind::Button, 9, 0 },
+    { "menu", JoyKind::Button, 10, 0 },
+    { "f1", JoyKind::Button, 11, 0 },
+    { "f2", JoyKind::Button, 12, 0 },
+    { "ls_left", JoyKind::AxisNeg, 0, 0 },
+    { "ls_right", JoyKind::Axis, 0, 0 },
+    { "ls_up", JoyKind::AxisNeg, 1, 0 },
+    { "ls_down", JoyKind::Axis, 1, 0 },
+    { "wheel_x", JoyKind::Wheel, 2, 0 },
+    { "wheel_y", JoyKind::Wheel, 3, 0 },
+};
 const BrickDevice kBrickDevices[] = {
     { "brick", kBrickSources, sizeof(kBrickSources) / sizeof(kBrickSources[0]) },
     { "brickpro", kBrickProSources, sizeof(kBrickProSources) / sizeof(kBrickProSources[0]) },
     { "smartpros", kSmartProSSources, sizeof(kSmartProSSources) / sizeof(kSmartProSSources[0]), true },
+    { "smartpros-knulli", kSmartProSKnulliSources, sizeof(kSmartProSKnulliSources) / sizeof(kSmartProSKnulliSources[0]), true },
 };
 const size_t kBrickDeviceCount = sizeof(kBrickDevices) / sizeof(kBrickDevices[0]);
 

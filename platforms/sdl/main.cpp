@@ -83,7 +83,7 @@ void usage(const char* argv0)
     fprintf(stderr,
             "usage: %s --sd DIR [--headless] [--fullscreen] [--scale N | --no-scale] [--quit-after MS] [--log FILE]\n"
             "          [--screenshot PATH] [--screenshot-at MS] [--dump-dl] [--keys SPEC]\n"
-            "          [--audio-file PATH | --audio-cmd CMD [--audio-pipe-frames N] | --no-audio] [--log-input]\n          [--device brick|brickpro|smartpros] [--no-legend]\n"
+            "          [--audio-file PATH | --audio-cmd CMD [--audio-pipe-frames N] | --no-audio] [--log-input]\n          [--device brick|brickpro|smartpros|smartpros-knulli] [--no-legend]\n"
             "          [--screenshot-strip PATH] [--no-window] [--from-ready] [--sim-clock]\n          [--generic-r4] [--screen-text]\n",
             argv0);
     exit(2);
@@ -271,7 +271,7 @@ int main(int argc, char** argv)
 #ifdef POLYBRIK_FBDEV
     {
         // --scale 1 / --no-scale: 1:1; --fullscreen does not apply. The Smart Pro S never shows its /dev/fb0.
-        if (strcmp(deviceName(opt), "smartpros"))
+        if (strncmp(deviceName(opt), "smartpros", 9))
             out.reset(new FbdevDisplayOut("/dev/fb0", opt.scale == 1));
         else if (!(out = DrmDisplayOut::open("/dev/dri/card0", opt.scale == 1)))
             return 1;

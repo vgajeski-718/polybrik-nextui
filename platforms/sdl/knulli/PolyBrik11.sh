@@ -113,7 +113,10 @@ main() {
     # KNULLI dims the screen and mutes after a few idle minutes unless a .pause file exists
     mkdir -p /var/run/battery-saver 2>/dev/null && PAUSE=/var/run/battery-saver/$APP.pause && : > "$PAUSE"
 
-    local args=(--sd "$DATA" --fullscreen --device smartpros) modes=() m before rc=1
+    # builds without the KNULLI button table are patched test builds, which carry it under the old name
+    local dev=smartpros
+    grep -q -a -e smartpros-knulli "$APP_DIR/tracker-sdl" && dev=smartpros-knulli
+    local args=(--sd "$DATA" --fullscreen --device "$dev") modes=() m before rc=1
     [ -e "$DATA/no-scale" ] && args+=(--no-scale)
     if grep -q -a -e '--audio-cmd' "$APP_DIR/tracker-sdl"; then   # builds from before the KNULLI port lack both
         [ -e "$DATA/log-input" ] && args+=(--log-input)
